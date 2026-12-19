@@ -1,0 +1,13 @@
+/vendor/
+/var/
+/public/build/
+/.env.local
+/.env.*.local
+/.phpunit.cache/
+/.php-cs-fixer.cache
+/phpstan.cache
+/.idea/
+/.vscode/
+*.log
+.DS_Store
+Thumbs.db
