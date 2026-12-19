@@ -1,0 +1,134 @@
+# 03 – Architektur & Werkzeuge
+
+## Stack (beschlossen 2026-12-19)
+
+| Bereich | Technologie | Begründung |
+|---|---|---|
+| Sprache | PHP 8.4 (`declare(strict_types=1)`) | Stabile, gewartete Version; von Symfony 7.4 LTS unterstützt |
+| Framework | Symfony 7.4 LTS | Sicherheits-Features, LTS-Support, vorhandene Erfahrung |
+| ORM/DB | Doctrine ORM + PostgreSQL 17 | Robuste Volltextsuche für spätere Mailsuche, Migrationen |
+| Templates | Twig (Autoescaping) | Server-Rendering, sicher by default |
+| Interaktivität | Symfony UX (Turbo + Stimulus) | Reaktive UI ohne SPA-Framework |
+| CSS | Tailwind CSS v4 über `symfonycasts/tailwind-bundle` | Kein Node-Build nötig, mobile-first |
+| Assets | Symfony AssetMapper | Kein Frontend-Bundler |
+| Queue/Worker | Symfony Messenger | Hintergrund-Sync pro Konto |
+| IMAP | noch offen (`ddeboer/imap` vs. `webklex/php-imap`) | Entscheidung in Meilenstein 2 |
+| SMTP | Symfony Mailer | Versand in Meilenstein 5 |
+| Tests | PHPUnit | Pflicht für Kernlogik |
+| Statische Analyse | PHPStan Level max | Fehler vor Laufzeit finden |
+| Code-Stil | PHP-CS-Fixer (@Symfony) | Einheitlicher Stil |
+| CI | GitHub Actions | Lint/Analyse/Tests/Audit bei jedem Push/PR (aktiv, sobald Remote existiert) |
+| Deployment | noch offen (kleiner VPS, HTTPS/Reverse Proxy) | Meilenstein 7 |
+
+## Lokale Entwicklung: Docker
+
+**Ziel:** Vollständige Trennung vom Host-System. Auf Windows werden nur Docker
+Desktop (inkl. WSL2) und Git benötigt – kein PHP, Composer oder PostgreSQL auf dem Host.
+
+| Dienst | Image/Build | Zweck | Port (nur 127.0.0.1) |
+|---|---|---|---|
+| php | `docker/php/Dockerfile` – php:8.4-fpm-alpine + intl, pdo_pgsql, pgsql, zip, mbstring, sodium, opcache, Composer | Symfony, Composer, PHPUnit, PHPStan, Messenger-Worker | – (intern 9000) |
+| nginx | nginx:stable-alpine | Webserver, DocumentRoot `public/` | 8081 |
+| db | postgres:17-alpine | Datenbank, eigenes Volume `db-data` | 5433 |
+| worker | gleiches Image wie php; Platzhalter bis Block 6, dann `php bin/console messenger:consume async` | Hintergrund-Sync (ab Block 6) | – |
+| scheduler | gleiches Image wie php, Command `php bin/console messenger:consume scheduler_default` | periodischer Sync-Anstoß (ab Block 6) | – |
+
+- Projektverzeichnis als Bind-Mount nach `/app`; `vendor/` und `var/` liegen im Projekt
+  und sind gitignored. Zwischengespeicherte Anhänge liegen außerhalb des Webroots unter
+  `var/attachments/` (in Prod eigenes Volume `attachments-data`), Nachrichten-Bodies
+  in PostgreSQL. Beides wird gesichert (Block 21).
+- **Alle** PHP-/Composer-Befehle laufen im Container:
+  `docker compose exec -T php …` bzw. `docker compose run --rm php …`.
+- Datenbanken: `mailhub` (dev) und `mailhub_test` (test – PHPUnit nutzt
+  `dbname_suffix: _test`). `mailhub_test` wird in Block 1 per Postgres-Init-Skript
+  (`docker/postgres/init/`) samt Rechten für die App-Rolle angelegt. Zugangsdaten in
+  `.env.docker` (gitignored, Vorlage `.env.docker.example`).
+- **Wichtig:** `APP_ENV` nicht als echte Umgebungsvariable im Compose-File setzen –
+  sie überschreibt sonst PHPUnits `APP_ENV=test` und funktionale Tests scheitern.
+- Tailwind v4 über `symfonycasts/tailwind-bundle`: CLI-Binary nach `var/tailwind/`,
+  Build via `php bin/console tailwind:build` (bzw. `--watch`), AssetMapper liefert das
+  kompilierte CSS über `asset('styles/app.css')` aus.
+- Vorschau: <http://127.0.0.1:8081>
+- Qualitäts-Check: `docker compose exec -T php composer check`
+  (PHP-CS-Fixer → PHPStan max → PHPUnit).
+
+## Projektstruktur (Symfony-Standard, geplant)
+
+```
+MailHub/
+├─ AGENTS.md, README.md
+├─ docs/                  # Planung, Regeln, Architektur, ADRs
+├─ docker/                # php/Dockerfile, nginx/default.conf
+├─ src/
+│  ├─ Entity/             # Account, Folder, Message, Attachment, User, …
+│  ├─ Repository/
+│  ├─ Controller/
+│  ├─ Form/
+│  ├─ Security/           # Auth, 2FA (Voter erst ab Mehrbenutzer-Betrieb, ADR 0006)
+│  ├─ Service/            # Imap, Sync, Crypto, MailAction, SmtpSender
+│  ├─ MessageHandler/     # Messenger-Handler (Sync-Jobs)
+│  └─ Command/
+├─ templates/             # Twig
+├─ assets/                # Stimulus-Controller, Tailwind-Einstieg
+├─ migrations/
+├─ translations/          # messages.de.yaml, validators.de.yaml
+├─ tests/                 # Unit + Integration (KernelTestCase)
+├─ .github/workflows/ci.yml
+└─ docker-compose.yml
+```
+
+## Sicherheitsarchitektur (Kurzfassung)
+
+- **Verschlüsselung:** libsodium (`sodium_crypto_secretbox`) für OAuth2-Tokens,
+  Refresh-Tokens und Postfach-Passwörter. Schlüssel per Env (`APP_ENCRYPTION_KEY`),
+  exakt 32 Byte base64-kodiert, ohne Default/Fallback (fail-fast beim Start);
+  zufällige Nonce (`SODIUM_CRYPTO_SECRETBOX_NONCEBYTES`) pro Wert. DB speichert Nonce
+  + Ciphertext (z. B. als `BYTEA` oder base64). Details:
+  `adr/0004-verschluesselung.md`.
+- **Auth MailHub:** Symfony Security (Form-Login, PasswordHasher), Login-Throttling,
+  Rate-Limits, 2FA vor Go-Live (Meilenstein 7). **Single-User-MVP** (ADR 0006): ein
+  Admin-Konto per CLI, keine Registrierung, `access_control` schützt alle App-Routen;
+  Voters/Objekt-Rechte erst bei Mehrbenutzer-Betrieb.
+- **Token-Refresh/OAuth:** PKCE + session-gebundenes einmaliges `state`, Codes nur im
+  Speicher, Cross-Process-Lock (DB-basiert, geteilt zwischen FPM und Worker) für
+  Refresh, `invalid_grant` → Konto `disconnected` ohne Endlos-Retry.
+- **IMAP/SMTP:** TLS mit Zertifikatsprüfung, Zugangsdaten nur entschlüsselt im
+  Speicher während der Verbindung.
+- **E-Mail-Darstellung:** kein automatisches Laden von Remote-Inhalten (Tracking-Pixel),
+  HTML über Symfony HTML-Sanitizer mit strikter Allowlist (keine Skripte, Formulare,
+  iframes, `<style>`, `url()`, Remote-`src`/`srcset`, Event-Handler); Anhänge nur über
+  geschützten Endpunkt mit sicheren Headern (`Content-Disposition: attachment`,
+  RFC-5987-Dateiname, `nosniff`), Ablage außerhalb Webroot mit Zufallsnamen.
+- **CSRF:** Symfony-Formulare; bei Betrieb hinter Reverse Proxy `trusted_proxies` und
+  `trusted_hosts` korrekt setzen.
+- **Header Prod:** CSP (inkl. `frame-ancestors 'none'`), HSTS, X-Content-Type-Options,
+  Referrer-Policy, `X-Frame-Options: DENY`.
+- **Logging:** keine Mail-Inhalte/Tokens/Passwörter; technische IDs und Fehlercodes.
+
+## Sync & Datenfluss (grob, Meilenstein 2+)
+
+1. Konto wird angelegt; Zugangsdaten verschlüsselt gespeichert; Verbindungstest.
+2. Periodischer Sync über Symfony Scheduler (Env-konfigurierbares Intervall) plus
+   „Sync jetzt“-Aktion. Pro Konto ein DB-basierter Cross-Process-Lock verhindert
+   parallele Läufe; `SyncAccountMessage` trägt nur die Account-ID.
+3. Ordnerliste holen (Spezialrollen per RFC 6154 SPECIAL-USE, Namens-Fallback),
+   UIDVALIDITY prüfen, UID-Bestand abgleichen (neue Header, verschwundene/verschobene
+   UIDs, Flag-Änderungen; CONDSTORE/`HIGHESTMODSEQ` wenn verfügbar, sonst
+   `UID SEARCH ALL`-Diff in Batches), idempotent in die DB schreiben. Bei
+   UIDVALIDITY-Wechsel lokalen Ordner-Inhalt inkl. Dateien neu aufbauen.
+4. Bodies/Anhänge bei Bedarf (Öffnen der Nachricht) einmalig nachladen: Body-Text/HTML
+   in der DB cachen (Text durchsuchbar), Anhänge als Dateien außerhalb des Webroots;
+   Löschen/Aufräumen entfernt DB-Zeilen (Cascade) und Dateien.
+5. Aktionen (Verschieben, Löschen, Flags, Senden) laufen als explizite Nutzeraktion
+   per POST/DELETE + CSRF über IMAP/SMTP und aktualisieren danach den lokalen Cache.
+   Verschieben per `UID MOVE`; Fallback nur `UID COPY` + `\Deleted` + `UID EXPUNGE`
+   (UIDPLUS) – niemals globales `EXPUNGE`.
+
+## Entscheidungen
+
+- `adr/0001-stack-symfony-postgresql.md`
+- `adr/0002-tailwind-assetmapper.md`
+- `adr/0003-docker-local-first.md`
+- `adr/0004-verschluesselung.md`
+- `adr/0005-git-workflow-bis-remote.md`
+- `adr/0006-single-user.md`

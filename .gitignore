@@ -2,7 +2,9 @@
 /var/
 /public/build/
 /.env.local
+/.env.local.php
 /.env.*.local
+/.env.docker
 /.phpunit.cache/
 /.php-cs-fixer.cache
 /phpstan.cache
