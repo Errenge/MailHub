@@ -34,7 +34,9 @@ aus früheren Projektregeln.
 
 ## B. Code-Qualität
 
-7. PHP 8.4, `declare(strict_types=1);` in jeder PHP-Datei.
+7. PHP 8.4, `declare(strict_types=1);` in jeder PHP-Datei (Ausnahme: von Symfony
+   generierte Dateien wie `config/reference.php` – nicht handändern, von Tools
+   ausnehmen).
 8. **PHPStan Level max** und **PHP-CS-Fixer** (@Symfony) müssen grün sein.
 9. **Tests sind Pflicht** für Kernlogik: Sync-/Parsing-/Auth-/Krypto-Logik,
    Token-Refresh, Ordner-/UID-Mapping. PHPUnit; keine Tests löschen, um Builds zu

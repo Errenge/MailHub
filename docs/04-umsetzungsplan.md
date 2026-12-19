@@ -47,7 +47,9 @@ DB-Verbindung.
 
 **Schritte:**
 1. `docker/php/Dockerfile` (php:8.4-fpm-alpine + intl, pdo_pgsql, pgsql, sodium, zip,
-   mbstring, opcache, Composer), `docker/nginx/default.conf`.
+   mbstring, opcache, Composer), `docker/nginx/default.conf`; `.gitattributes` mit
+   `eol=lf` für Skripte/Dockerfile (Windows-Checkout darf Init-Skripte nicht in CRLF
+   umwandeln).
 2. `docker-compose.yml` mit php, nginx (127.0.0.1:8081), db (postgres:17-alpine,
    127.0.0.1:5433, Volume `db-data`, Healthcheck, `env_file: .env.docker`) und worker
    (gleiches PHP-Image, in Block 1 Platzhalter-Command `tail -f /dev/null`; wird in
@@ -91,7 +93,8 @@ lokal und in CI grün.
    `friendsofphp/php-cs-fixer` (@Symfony), `phpunit/phpunit`,
    `symfony/browser-kit`, `symfony/css-selector`.
 2. Konfigurationen: `phpstan.neon`, `.php-cs-fixer.dist.php`, `phpunit.dist.xml`
-   (Test-DB `mailhub_test` via Env), `.editorconfig`, `.gitattributes`.
+   (Test-DB `mailhub_test` via Env); von Symfony generierte Dateien wie
+   `config/reference.php` von CS/PHPStan ausnehmen (nicht handändern).
 3. `composer`-Skripte: `cs`, `cs:fix`, `stan`, `test`, `check` (cs → stan → test);
    Tests führen Migrationen gegen `mailhub_test` aus.
 4. Erste Tests: Unit-Test für `/health` bzw. Smoketest der Route + Kernel-Boot.

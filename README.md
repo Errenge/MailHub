@@ -49,6 +49,25 @@ Persönlicher, selbst gehosteter E-Mail-Aggregator: mehrere Postfächer an einem
 
 Detaillierter Block-für-Block-Plan: `docs/04-umsetzungsplan.md`.
 
+## Lokale Entwicklung
+
+Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und PostgreSQL laufen im Container.
+
+1. `.env.docker` (gitignored) aus `.env.docker.example` anlegen und ein lokales DB-Passwort setzen.
+2. `.env.local` (gitignored) anlegen – `APP_SECRET` z. B. mit `openssl rand -hex 32`, `DATABASE_URL` mit demselben Passwort wie in `.env.docker` (Host `db:5432`):
+   ```dotenv
+   APP_SECRET=<zufälliger-hex-wert>
+   DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
+   ```
+3. `docker compose up -d --build`
+4. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
+5. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
+6. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
+
+- Alle PHP-/Composer-/Symfony-Befehle im Container: `docker compose exec -T php …`.
+- Datenbank-Port lokal: `127.0.0.1:5433`; die Test-DB `mailhub_test` legt das Init-Skript beim ersten Start an.
+- `APP_ENV` nie in `docker-compose.yml` setzen (überschreibt sonst PHPUnit `APP_ENV=test`).
+
 ## Stolpersteine
 
 - **OAuth**: Google-App im Testing-Modus → Refresh-Token läuft nach 7 Tagen ab; für privat ggf. App-Passwort. Microsoft: Basic Auth abgeschaltet, OAuth2 nötig.
@@ -58,5 +77,6 @@ Detaillierter Block-für-Block-Plan: `docs/04-umsetzungsplan.md`.
 
 ## Status
 
-- Projekt angelegt (2026-12-19). Stack/Architektur entschieden, Regeln + Doku in `AGENTS.md` und `docs/` (Block 0).
-- Nächster Schritt: Block 1 – Docker-Grundgerüst + Symfony-Skeleton + Tailwind + `/health`.
+- Stack/Architektur entschieden, Regeln + Doku in `AGENTS.md` und `docs/` (Block 0).
+- Block 1 abgeschlossen: Docker-Stack, Symfony-7.4-Skeleton, Tailwind, Startseite und `/health` (siehe „Lokale Entwicklung“).
+- Nächster Schritt: Block 2 – Qualitätswerkzeuge (PHPStan, PHP-CS-Fixer, PHPUnit, `composer check`) + CI.
