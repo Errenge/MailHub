@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Style, Static Analysis, Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: mailhub
+          POSTGRES_PASSWORD: mailhub_ci
+          POSTGRES_DB: mailhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U mailhub -d mailhub"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=24
+
+    env:
+      APP_ENV: test
+      APP_SECRET: ci-only-secret-not-for-production
+      DATABASE_URL: 'postgresql://mailhub:mailhub_ci@127.0.0.1:5432/mailhub?serverVersion=17&charset=utf8'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, pdo_pgsql, pgsql, zip, mbstring, sodium, opcache
+          coverage: none
+          tools: composer:2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create test database
+        run: |
+          php -r "new PDO('pgsql:host=127.0.0.1;port=5432;dbname=postgres', 'mailhub', 'mailhub_ci')->exec('CREATE DATABASE mailhub_test OWNER mailhub');"
+
+      - name: Cache Tailwind CSS binary
+        uses: actions/cache@v5
+        with:
+          path: var/tailwind
+          key: tailwind-${{ runner.os }}-${{ hashFiles('config/packages/tailwind.yaml') }}
+
+      - name: Build Tailwind CSS
+        run: php bin/console tailwind:build
+
+      - name: Code style (PHP-CS-Fixer)
+        run: composer cs
+
+      - name: Static analysis (PHPStan max)
+        run: composer stan
+
+      - name: Tests (PHPUnit)
+        run: composer test
+
+      - name: Dependency audit
+        run: composer audit

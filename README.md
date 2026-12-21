@@ -62,11 +62,24 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
 3. `docker compose up -d --build`
 4. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
 5. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
-6. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
+6. `.env.test.local` (gitignored) für Tests anlegen – gleiche DB-Zugangsdaten wie `.env.docker`, Host `db:5432`, DB-Name bleibt `mailhub` (Doctrine hängt im Test automatisch `_test` an):
+   ```dotenv
+   DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
+   ```
+7. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
 
 - Alle PHP-/Composer-/Symfony-Befehle im Container: `docker compose exec -T php …`.
 - Datenbank-Port lokal: `127.0.0.1:5433`; die Test-DB `mailhub_test` legt das Init-Skript beim ersten Start an.
 - `APP_ENV` nie in `docker-compose.yml` setzen (überschreibt sonst PHPUnit `APP_ENV=test`).
+
+## Qualitätsprüfungen
+
+- `docker compose exec -T php composer check` führt nacheinander aus:
+  - **PHP-CS-Fixer** (Code-Stil, `@Symfony` + strikte Typen),
+  - **PHPStan** (Level max),
+  - **PHPUnit** (Tests gegen die Datenbank `mailhub_test`).
+- Einzelbefehle: `composer cs`, `composer cs:fix`, `composer stan`, `composer test`.
+- Der CI-Workflow (`.github/workflows/ci.yml`) führt diese Prüfungen plus Tailwind-Build und `composer audit` bei jedem Push/PR aus – aktiv, sobald das GitHub-Repo existiert (Block 21).
 
 ## Stolpersteine
 
@@ -79,4 +92,5 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
 
 - Stack/Architektur entschieden, Regeln + Doku in `AGENTS.md` und `docs/` (Block 0).
 - Block 1 abgeschlossen: Docker-Stack, Symfony-7.4-Skeleton, Tailwind, Startseite und `/health` (siehe „Lokale Entwicklung“).
-- Nächster Schritt: Block 2 – Qualitätswerkzeuge (PHPStan, PHP-CS-Fixer, PHPUnit, `composer check`) + CI.
+- Block 2 abgeschlossen: Qualitätswerkzeuge (PHPStan, PHP-CS-Fixer, PHPUnit, `composer check`) + vorbereiteter CI-Workflow.
+- Nächster Schritt: Block 3 – Verschlüsselungsservice (libsodium) für Zugangsdaten/Tokens.

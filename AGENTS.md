@@ -96,8 +96,9 @@ auf Englisch.
 - **Block 1 (2026-12-19):** Docker-Grundgerüst (PHP 8.4, nginx, PostgreSQL 17,
   Worker-Platzhalter), Symfony-7.4-Skeleton, Tailwind, `/health`, Startseite;
   freigegeben und in `main`.
-- **Nächster Block 2:** Qualitätswerkzeuge (PHPStan max, PHP-CS-Fixer, PHPUnit,
-  `composer check`) + CI-Workflow.
+- **Block 2 (2026-12-21):** Qualitätswerkzeuge (PHPStan max, PHP-CS-Fixer, PHPUnit,
+  `composer check`) + vorbereiteter CI-Workflow; freigegeben und in `main`.
+- **Nächster Block 3:** Verschlüsselungsservice (libsodium, fail-fast, Tests).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.
