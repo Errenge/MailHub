@@ -1,28 +1,49 @@
-/vendor/
-/var/
-/public/build/
-/config/reference.php
+# Secrets / local env
 /.env.local
 /.env.local.php
 /.env.*.local
 /.env.docker
-/.idea/
-/.vscode/
-*.log
-.DS_Store
-Thumbs.db
+/config/secrets/prod/prod.decrypt.private.php
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+*.kdbx
+auth.json
+.netrc
+.htpasswd
 
-###> symfony/asset-mapper ###
+# Dependencies / runtime / build
+/vendor/
+/node_modules/
+/var/
+/public/build/
 /public/assets/
 /assets/vendor/
-###< symfony/asset-mapper ###
-
-###> friendsofphp/php-cs-fixer ###
-/.php-cs-fixer.php
-/.php-cs-fixer.cache
-###< friendsofphp/php-cs-fixer ###
-
-###> phpunit/phpunit ###
+/public/bundles/
+/composer.phar
 /phpunit.xml
 /.phpunit.cache/
-###< phpunit/phpunit ###
+/.phpunit.result.cache
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+/.phpstan/
+/*.log
+
+# Project-specific generated file (regenerated per environment)
+/config/reference.php
+
+# IDE / OS
+/.idea/
+/.vscode/*
+!/.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local overrides
+/docker-compose.override.yml
+/compose.override.yml

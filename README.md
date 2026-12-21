@@ -65,12 +65,22 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
    DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
    ```
 5. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
-6. `.env.test.local` (gitignored) für Tests anlegen – gleiche DB-Zugangsdaten wie `.env.docker`, Host `db:5432`, DB-Name bleibt `mailhub` (Doctrine hängt im Test automatisch `_test` an):
+6. Datenbank-Migrationen ausführen: `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction`
+7. `.env.test.local` (gitignored) für Tests anlegen – gleiche DB-Zugangsdaten wie `.env.docker`, Host `db:5432`, DB-Name bleibt `mailhub` (Doctrine hängt im Test automatisch `_test` an):
    ```dotenv
    DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
    ```
-7. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
-8. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
+8. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
+9. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
+
+## Konten per CLI verwalten
+
+E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwaltet:
+
+- `docker compose exec -T php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe) ab. `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
+- `docker compose exec -T php php bin/console app:account:list` – listet die Konten ohne Zugangsdaten auf.
+- `docker compose exec -T php php bin/console app:account:remove <uuid> --confirm` – entfernt ein Konto (ohne `--confirm` passiert nichts).
+- Neue Migrationen immer mit `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction` einspielen; `composer test` migriert die Test-Datenbank automatisch.
 
 - Alle PHP-/Composer-/Symfony-Befehle im Container: `docker compose exec -T php …`.
 - Datenbank-Port lokal: `127.0.0.1:5433`; die Test-DB `mailhub_test` legt das Init-Skript beim ersten Start an.
@@ -97,4 +107,6 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
 - Stack/Architektur entschieden, Regeln + Doku in `AGENTS.md` und `docs/` (Block 0).
 - Block 1 abgeschlossen: Docker-Stack, Symfony-7.4-Skeleton, Tailwind, Startseite und `/health` (siehe „Lokale Entwicklung“).
 - Block 2 abgeschlossen: Qualitätswerkzeuge (PHPStan, PHP-CS-Fixer, PHPUnit, `composer check`) + vorbereiteter CI-Workflow.
-- Nächster Schritt: Block 3 – Verschlüsselungsservice (libsodium) für Zugangsdaten/Tokens.
+- Block 3 abgeschlossen: Verschlüsselungsservice (libsodium) für Zugangsdaten/Tokens.
+- Block 4 abgeschlossen: Konto-Domäne, Migration und CLI (`app:account:add/list/remove`).
+- Nächster Schritt: Block 5 – IMAP-Bibliothek + Verbindungstest.

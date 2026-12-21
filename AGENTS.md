@@ -102,7 +102,11 @@ auf Englisch.
   freigegeben und in `main`.
 - **Block 2 (2026-12-21):** Qualitätswerkzeuge (PHPStan max, PHP-CS-Fixer, PHPUnit,
   `composer check`) + vorbereiteter CI-Workflow; freigegeben und in `main`.
-- **Nächster Block 3:** Verschlüsselungsservice (libsodium, fail-fast, Tests).
+- **Block 3 (2026-12-21):** Verschlüsselungsservice (libsodium, fail-fast, Tests);
+  freigegeben und in `main`.
+- **Block 4 (2026-12-21):** Konto-Domäne (Enum, Entity, Repository, Migration) +
+  CLI (`app:account:add`, `app:account:list`, `app:account:remove`) + Tests.
+- **Nächster Block 5:** IMAP-Bibliothek + Verbindungstest.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.
