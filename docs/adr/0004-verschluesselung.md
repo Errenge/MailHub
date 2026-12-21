@@ -25,6 +25,26 @@ in der DB noch in Logs oder im Repo landen.
 - Schlüsselrotation ist nicht Teil des MVP; ein Austausch würde Re-Encryption aller
   Werte erfordern (dokumentiertes Risiko, Backup des Schlüssels nötig).
 
+## Implementierung (Block 3)
+
+- `App\Service\Crypto\EncryptionService` (`final readonly`), gebunden in
+  `config/services.yaml` an `%env(APP_ENCRYPTION_KEY)%`; Konstruktor validiert den
+  Schlüssel (nicht leer, strenges Base64, exakt 32 Byte) und wirft bei Fehler
+  `InvalidEncryptionKeyException` (fail-fast beim ersten Zugriff, kein Fallback).
+- Format: `base64_encode(nonce || ciphertext)` mit
+  `SODIUM_CRYPTO_SECRETBOX_NONCEBYTES` zufälliger Nonce pro `encrypt()`-Aufruf.
+  `decrypt()` lehnt kaputtes Base64/zu kurze Payloads, manipulierte Daten (falsche
+  Nonce/Ciphertext) und falschen Schlüssel mit `DecryptionFailedException` ab
+  (authentifizierte Verschlüsselung, keine Klartext-Fehlerdetails).
+- Klartext/Schlüssel werden mit `#[\SensitiveParameter]` markiert (keine Secrets in
+  Stacktraces). Der dekodierte Schlüssel wird zusätzlich in
+  `\SensitiveParameterValue` gekapselt und `__debugInfo()` liefert eine leere Liste –
+  damit zeigen weder `var_dump`/`print_r`/`var_export` noch Symfony VarDumper
+  (`dump()`, Profiler) Schlüsselmaterial. Regressionstest deckt VarDumper und
+  `var_export` ab.
+- `.env` enthält nur einen leeren (ungültigen) Platzhalter; lokale gültige Schlüssel
+  stehen in `.env.local`, `.env.test`/CI nutzen einen klar markierten Test-Dummy.
+
 ## Konsequenzen
 
 - Positive: Standard-Primitive, in PHP-Extension `sodium` verfügbar, Integritätsprüfung

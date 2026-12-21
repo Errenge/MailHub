@@ -1,6 +1,7 @@
 /vendor/
 /var/
 /public/build/
+/config/reference.php
 /.env.local
 /.env.local.php
 /.env.*.local

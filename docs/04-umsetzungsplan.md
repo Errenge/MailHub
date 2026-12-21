@@ -16,8 +16,9 @@ Beginn eines Meilensteins gemeinsam anpassen.
 
 ## Arbeitsweise pro Block
 
-1. **Konzept:** Vor jedem Block kurz Ziel, Ansatz, betroffene Teile und Risiken
-   vorlegen (laut `AGENTS.md` / `02-regeln.md`). Keine Umsetzung ohne Freigabe.
+1. **Plan als Grundlage:** Der freigegebene Block-für-Block-Plan ist die Grundlage;
+   keine zusätzliche Start-Freigabe pro Block. Bei Unklarheiten, Risiken oder
+   Abweichungen vom Plan vorher kurz nachfragen.
 2. **Umsetzung:** Im Container (`docker compose exec -T php …`), nur der Umfang des
    Blocks – keine Vorgriffe auf spätere Blöcke.
 3. **Selbstprüfung:** `composer check` (ab Block 2) grün, manuelle Smoke-Tests,
@@ -25,10 +26,13 @@ Beginn eines Meilensteins gemeinsam anpassen.
 4. **Review:** Frischer, read-only Review-Agent mit leerem Kontext prüft **alle**
    Änderungen inkl. neuer Dateien (`git status --untracked-files=all`,
    `git diff main`, neue Dateien lesen). Befunde beheben, erneut prüfen.
-5. **Freigabe:** Block Betreiber vorlegen (Ziel, Dateien, Tests, Entscheidungen, offene
-   Punkte). Erst nach Freigabe: englische Commits auf dem Feature-Branch, Merge in
-   `main` (bis Block 21 lokal; ab Block 21 Push + PR). Deploy nur von grünem `main`.
-6. **Nach jedem Block:** `main` ist lauffähig; nächster Block erst nach Freigabe.
+5. **Prüfung/Freigabe durch den Betreiber:** Fertigen Block vorlegen (Ziel, Dateien, Tests,
+   Entscheidungen, offene Punkte). Erst nach Freigabe: englische Commits auf dem
+   Feature-Branch, Merge in `main` (bis Block 20 lokal; ab Block 21 Push + PR).
+   Deploy nur von grünem `main`.
+6. **Direkt weiter:** Nach dem Merge direkt den nächsten Block aus dem Plan
+   erarbeiten, bis er fertig und reviewt ist, dann wieder zur Prüfung vorlegen.
+   `main` bleibt nach jedem Block lauffähig.
 
 ---
 
@@ -94,7 +98,8 @@ lokal und in CI grün.
    `symfony/browser-kit`, `symfony/css-selector`.
 2. Konfigurationen: `phpstan.neon`, `.php-cs-fixer.dist.php`, `phpunit.dist.xml`
    (Test-DB `mailhub_test` via Env); von Symfony generierte Dateien wie
-   `config/reference.php` von CS/PHPStan ausnehmen (nicht handändern).
+   `config/reference.php` von CS/PHPStan ausnehmen, nicht handändern/nicht committen
+   (gitignored; wird je Umgebung neu generiert).
 3. `composer`-Skripte: `cs`, `cs:fix`, `stan`, `test`, `check` (cs → stan → test);
    Tests führen Migrationen gegen `mailhub_test` aus.
 4. Erste Tests: Unit-Test für `/health` bzw. Smoketest der Route + Kernel-Boot.

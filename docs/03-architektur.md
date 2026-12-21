@@ -81,7 +81,8 @@ MailHub/
 
 - **Verschlüsselung:** libsodium (`sodium_crypto_secretbox`) für OAuth2-Tokens,
   Refresh-Tokens und Postfach-Passwörter. Schlüssel per Env (`APP_ENCRYPTION_KEY`),
-  exakt 32 Byte base64-kodiert, ohne Default/Fallback (fail-fast beim Start);
+  exakt 32 Byte base64-kodiert, ohne Default/Fallback (fail-fast bei Instanziierung/
+  erstem Zugriff);
   zufällige Nonce (`SODIUM_CRYPTO_SECRETBOX_NONCEBYTES`) pro Wert. DB speichert Nonce
   + Ciphertext (z. B. als `BYTEA` oder base64). Details:
   `adr/0004-verschluesselung.md`.

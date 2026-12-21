@@ -9,12 +9,16 @@ auf Englisch.
 
 ## Zusammenarbeit (verbindlich)
 
-1. **Erst planen, dann coden.** Vor jedem Feature kurzes Konzept (Ziel, Ansatz,
-   betroffene Teile, Risiken); keine Code-Änderungen ohne Freigabe.
-2. **Block-Freigabe:** Code wird **nur blockweise** geschrieben und vorgelegt. Ein
-   Block = eine zusammenhängende Einheit (z. B. Docker + Skeleton, Entity +
-   Repository, Controller + Templates, Migration). Nach dem Block **warten**, bis
-   Betreiber freigibt – erst dann der nächste Block.
+1. **Plan als Grundlage:** Der freigegebene Block-für-Block-Plan
+   (`docs/04-umsetzungsplan.md`) ist die Arbeitsgrundlage. Bei neuen Features,
+   Unklarheiten, Risiken oder Abweichungen vom Plan vorher kurz Konzept (Ziel,
+   Ansatz, betroffene Teile, Risiken) vorlegen und nachfragen.
+2. **Ablauf pro Block (eine Freigabe):** Block vollständig umsetzen (inkl.
+   Selbstprüfung und Review-Agent, Regel 7). Danach Betreiber zur **Prüfung/Freigabe**
+   vorlegen. Erst nach Freigabe: committen, in `main` mergen (ab Block 21 Push/PR).
+   Danach **direkt** den nächsten Block aus dem Plan erarbeiten, bis er fertig und
+   reviewt ist, und wieder zur Prüfung vorlegen. Kein Warten auf Zwischenfreigaben;
+   bei Unklarheiten oder Abweichungen nachfragen.
 3. **Kompakt kommunizieren:** kurze Antworten, Stichpunkte/Tabellen, keine
    Wiederholungen, kein Drumherum. Details nur, wenn gefragt wird.
 4. **Aussagen prüfen:** Aussagen vom Betreiber sind Arbeitshypothesen, nicht automatisch

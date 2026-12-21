@@ -6,9 +6,14 @@ aus früheren Projektregeln.
 
 ## A. Arbeitsweise
 
-1. **Erst planen, dann coden.** Jedes Feature bekommt vor der Umsetzung ein kurzes
-   Konzept (Ziel, Ansatz, betroffene Teile, Risiken). Keine Code-Änderungen ohne
-   Freigabe. Code nur blockweise; nach jedem Block warten.
+1. **Plan als Grundlage & Ablauf pro Block (eine Freigabe).** Der freigegebene
+   Block-für-Block-Plan (`docs/04-umsetzungsplan.md`) ist die Arbeitsgrundlage; bei
+   neuen Features, Unklarheiten, Risiken oder Abweichungen vom Plan vorher kurz
+   Konzept (Ziel, Ansatz, betroffene Teile, Risiken) vorlegen und nachfragen. Jeder
+   Block wird vollständig umgesetzt (inkl. Selbstprüfung und Review-Agent, Regel 2),
+   dann Betreiber zur Prüfung/Freigabe vorgelegt. Erst nach Freigabe: committen und in
+   `main` mergen (ab Block 21 Push/PR). Danach direkt den nächsten Block aus dem Plan
+   erarbeiten, bis er fertig und reviewt ist – keine Zwischenfreigaben.
 2. **Review-Agent vor jeder Freigabe.** Jeder fertige Block wird von einem frischen,
    **read-only** Agenten mit leerem Kontext geprüft (`AGENTS.md` + `docs/` lesen,
    **alle** Änderungen inkl. neuer, noch nicht versionierter Dateien prüfen:
@@ -35,8 +40,8 @@ aus früheren Projektregeln.
 ## B. Code-Qualität
 
 7. PHP 8.4, `declare(strict_types=1);` in jeder PHP-Datei (Ausnahme: von Symfony
-   generierte Dateien wie `config/reference.php` – nicht handändern, von Tools
-   ausnehmen).
+   generierte Dateien wie `config/reference.php` – nicht handändern, nicht committen,
+   gitignored und von Tools ausnehmen).
 8. **PHPStan Level max** und **PHP-CS-Fixer** (@Symfony) müssen grün sein.
 9. **Tests sind Pflicht** für Kernlogik: Sync-/Parsing-/Auth-/Krypto-Logik,
    Token-Refresh, Ordner-/UID-Mapping. PHPUnit; keine Tests löschen, um Builds zu

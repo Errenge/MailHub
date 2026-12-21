@@ -31,6 +31,8 @@ jobs:
     env:
       APP_ENV: test
       APP_SECRET: ci-only-secret-not-for-production
+      # Test-only dummy key (same as .env.test); never use in production.
+      APP_ENCRYPTION_KEY: 'dGVzdC1vbmx5LWVuY3J5cHRpb24ta2V5LTMyYnl0ZXM='
       DATABASE_URL: 'postgresql://mailhub:mailhub_ci@127.0.0.1:5432/mailhub?serverVersion=17&charset=utf8'
 
     steps:

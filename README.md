@@ -54,19 +54,23 @@ Detaillierter Block-für-Block-Plan: `docs/04-umsetzungsplan.md`.
 Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und PostgreSQL laufen im Container.
 
 1. `.env.docker` (gitignored) aus `.env.docker.example` anlegen und ein lokales DB-Passwort setzen.
-2. `.env.local` (gitignored) anlegen – `APP_SECRET` z. B. mit `openssl rand -hex 32`, `DATABASE_URL` mit demselben Passwort wie in `.env.docker` (Host `db:5432`):
+2. `docker compose up -d --build`
+3. Werte für `.env.local` erzeugen – im Container:
+   - `APP_SECRET`: `docker compose exec -T php php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`
+   - `APP_ENCRYPTION_KEY`: `docker compose exec -T php php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"`
+4. `.env.local` (gitignored) anlegen – `DATABASE_URL` mit demselben Passwort wie in `.env.docker` (Host `db:5432`):
    ```dotenv
    APP_SECRET=<zufälliger-hex-wert>
+   APP_ENCRYPTION_KEY=<base64-kodierte-32-bytes>
    DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
    ```
-3. `docker compose up -d --build`
-4. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
-5. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
+5. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
 6. `.env.test.local` (gitignored) für Tests anlegen – gleiche DB-Zugangsdaten wie `.env.docker`, Host `db:5432`, DB-Name bleibt `mailhub` (Doctrine hängt im Test automatisch `_test` an):
    ```dotenv
    DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
    ```
-7. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
+7. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
+8. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
 
 - Alle PHP-/Composer-/Symfony-Befehle im Container: `docker compose exec -T php …`.
 - Datenbank-Port lokal: `127.0.0.1:5433`; die Test-DB `mailhub_test` legt das Init-Skript beim ersten Start an.
