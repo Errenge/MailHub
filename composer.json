@@ -12,6 +12,7 @@
         "ext-pdo_pgsql": "*",
         "ext-sodium": "*",
         "ext-zip": "*",
+        "directorytree/imapengine": "^1.29",
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",

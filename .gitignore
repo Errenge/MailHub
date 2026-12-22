@@ -1,8 +1,8 @@
 # Secrets / local env
-/.env.local
-/.env.local.php
-/.env.*.local
-/.env.docker
+.env.local
+.env.local.php
+.env.*.local
+.env.docker
 /config/secrets/prod/prod.decrypt.private.php
 *.pem
 *.key

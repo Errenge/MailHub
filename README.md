@@ -23,7 +23,7 @@ Persönlicher, selbst gehosteter E-Mail-Aggregator: mehrere Postfächer an einem
   (via `symfonycasts/tailwind-bundle`, kein Node-Build)
 - Doctrine ORM, **PostgreSQL 17**
 - Symfony Messenger (Sync-Worker)
-- IMAP: noch offen (`ddeboer/imap` oder `webklex/php-imap`, Entscheidung Meilenstein 2); SMTP: Symfony Mailer
+- IMAP: `directorytree/imapengine` (pure PHP, MIT, ADR 0007); SMTP: Symfony Mailer
 - OAuth2 für Gmail/Outlook (Google-/Azure-App), App-Passwörter für GMX/eigene Domain
 - Lokal Docker (PHP-FPM, nginx, PostgreSQL, Worker), später kleiner VPS
 - GitHub-Repo: `Errenge/MailHub` (privat, wird in Block 21 vor dem Deployment angelegt; bis dahin lokal)
@@ -79,6 +79,7 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 
 - `docker compose exec -T php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe) ab. `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
 - `docker compose exec -T php php bin/console app:account:list` – listet die Konten ohne Zugangsdaten auf.
+- `docker compose exec -T php php bin/console app:account:test <uuid>` – prüft die IMAP-Verbindung (TLS mit Zertifikatsprüfung), listet die Ordner und aktualisiert den Konto-Status (`connected`/`error`, Fehlercode in `lastSyncError`); Zugangsdaten werden nie ausgegeben.
 - `docker compose exec -T php php bin/console app:account:remove <uuid> --confirm` – entfernt ein Konto (ohne `--confirm` passiert nichts).
 - Neue Migrationen immer mit `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction` einspielen; `composer test` migriert die Test-Datenbank automatisch.
 
@@ -109,4 +110,5 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Block 2 abgeschlossen: Qualitätswerkzeuge (PHPStan, PHP-CS-Fixer, PHPUnit, `composer check`) + vorbereiteter CI-Workflow.
 - Block 3 abgeschlossen: Verschlüsselungsservice (libsodium) für Zugangsdaten/Tokens.
 - Block 4 abgeschlossen: Konto-Domäne, Migration und CLI (`app:account:add/list/remove`).
-- Nächster Schritt: Block 5 – IMAP-Bibliothek + Verbindungstest.
+- Block 5 abgeschlossen: IMAP-Bibliothek DirectoryTree ImapEngine (ADR 0007), gekapselter Adapter/Factory, Verbindungstest `app:account:test`.
+- Nächster Schritt: Block 6 – Ordner-/Nachrichten-Schema + Sync-Worker.

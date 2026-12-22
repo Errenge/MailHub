@@ -12,7 +12,7 @@
 | CSS | Tailwind CSS v4 über `symfonycasts/tailwind-bundle` | Kein Node-Build nötig, mobile-first |
 | Assets | Symfony AssetMapper | Kein Frontend-Bundler |
 | Queue/Worker | Symfony Messenger | Hintergrund-Sync pro Konto |
-| IMAP | noch offen (`ddeboer/imap` vs. `webklex/php-imap`) | Entscheidung in Meilenstein 2 |
+| IMAP | `directorytree/imapengine` ^1.29 (pure PHP, MIT) | Aktiv gepflegt, kein `ext-imap` nötig, XOAUTH2/IDLE/SPECIAL-USE; ADR 0007 |
 | SMTP | Symfony Mailer | Versand in Meilenstein 5 |
 | Tests | PHPUnit | Pflicht für Kernlogik |
 | Statische Analyse | PHPStan Level max | Fehler vor Laufzeit finden |
@@ -133,3 +133,4 @@ MailHub/
 - `adr/0004-verschluesselung.md`
 - `adr/0005-git-workflow-bis-remote.md`
 - `adr/0006-single-user.md`
+- `adr/0007-imap-library.md`

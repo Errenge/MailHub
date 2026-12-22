@@ -105,8 +105,11 @@ auf Englisch.
 - **Block 3 (2026-12-21):** Verschlüsselungsservice (libsodium, fail-fast, Tests);
   freigegeben und in `main`.
 - **Block 4 (2026-12-21):** Konto-Domäne (Enum, Entity, Repository, Migration) +
-  CLI (`app:account:add`, `app:account:list`, `app:account:remove`) + Tests.
-- **Nächster Block 5:** IMAP-Bibliothek + Verbindungstest.
+  CLI (`app:account:add`, `app:account:list`, `app:account:remove`) + Tests;
+  freigegeben und in `main`.
+- **Block 5 (2026-12-21):** IMAP-Bibliothek DirectoryTree ImapEngine (ADR 0007),
+  Adapter/Factory, Verbindungstest `app:account:test`, Fehler-Mapping/Tests.
+- **Nächster Block 6:** Ordner-/Nachrichten-Schema + Sync-Worker.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.
