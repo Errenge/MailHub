@@ -7,6 +7,7 @@ namespace App\Tests\Support;
 use App\Entity\Account;
 use App\Service\Imap\Exception\ImapException;
 use App\Service\Imap\MailboxClientInterface;
+use App\Service\Imap\MailboxSessionInterface;
 use App\Service\Imap\RemoteFolder;
 
 final class FakeMailboxClient implements MailboxClientInterface
@@ -17,6 +18,7 @@ final class FakeMailboxClient implements MailboxClientInterface
     public function __construct(
         private readonly array $folders = [],
         private readonly ?ImapException $exception = null,
+        private readonly ?MailboxSessionInterface $session = null,
     ) {
     }
 
@@ -27,5 +29,18 @@ final class FakeMailboxClient implements MailboxClientInterface
         }
 
         return $this->folders;
+    }
+
+    public function openSession(Account $account): MailboxSessionInterface
+    {
+        if (null !== $this->exception) {
+            throw $this->exception;
+        }
+
+        if (null === $this->session) {
+            throw new \LogicException('No fake mailbox session configured.');
+        }
+
+        return $this->session;
     }
 }

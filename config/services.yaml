@@ -26,5 +26,21 @@ services:
     App\Service\Imap\MailboxFactoryInterface: '@App\Service\Imap\ImapEngineMailboxFactory'
     App\Service\Imap\MailboxClientInterface: '@App\Service\Imap\ImapEngineMailboxClient'
 
+    mailhub.lock.sync_store:
+        class: Symfony\Component\Lock\Store\DoctrineDbalPostgreSqlStore
+        arguments: ['@Doctrine\DBAL\Connection']
+
+    mailhub.lock.sync_factory:
+        class: Symfony\Component\Lock\LockFactory
+        arguments: ['@mailhub.lock.sync_store']
+
+    App\Service\Sync\AccountSyncLock:
+        arguments:
+            $lockFactory: '@mailhub.lock.sync_factory'
+
+    App\Schedule:
+        arguments:
+            $syncIntervalSeconds: '%env(int:SYNC_INTERVAL_SECONDS)%'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

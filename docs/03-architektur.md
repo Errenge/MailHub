@@ -65,8 +65,10 @@ MailHub/
 │  ├─ Controller/
 │  ├─ Form/
 │  ├─ Security/           # Auth, 2FA (Voter erst ab Mehrbenutzer-Betrieb, ADR 0006)
-│  ├─ Service/            # Imap, Sync, Crypto, MailAction, SmtpSender
+│  ├─ Service/            # Imap (Session/Adapter), Sync, Crypto, MailAction, SmtpSender
+│  ├─ Message/            # Messenger-Nachrichten (nur IDs, keine Inhalte/Secrets)
 │  ├─ MessageHandler/     # Messenger-Handler (Sync-Jobs)
+│  ├─ Schedule.php        # Symfony Scheduler (periodischer Sync-Anstoß)
 │  └─ Command/
 ├─ templates/             # Twig
 ├─ assets/                # Stimulus-Controller, Tailwind-Einstieg
@@ -124,6 +126,15 @@ MailHub/
    per POST/DELETE + CSRF über IMAP/SMTP und aktualisieren danach den lokalen Cache.
    Verschieben per `UID MOVE`; Fallback nur `UID COPY` + `\Deleted` + `UID EXPUNGE`
    (UIDPLUS) – niemals globales `EXPUNGE`.
+
+**Umsetzung Sync (Block 6):** `ImapEngineMailboxSession` kapselt UID-/Header-/Flag-
+Abrufe und Ordnerstatus (UIDVALIDITY/UIDNEXT/HIGHESTMODSEQ) je Verbindung.
+`SyncService` gleicht Ordner (SPECIAL-USE-Rollen, inaktive Ordner), UID-Bestände,
+Flags und neue Header ab; `app:sync:account`/`app:sync:run` synchronisieren manuell,
+`RunScheduledSyncMessage` stößt über den Scheduler `SyncAccountMessage`-Jobs an.
+Der Doctrine-Messenger-Transport nutzt `messenger_messages` (Migration), der
+Konto-Lock nutzt `DoctrineDbalPostgreSqlStore` (Advisory Locks, geteilt zwischen
+Web, Worker und Scheduler).
 
 ## Entscheidungen
 

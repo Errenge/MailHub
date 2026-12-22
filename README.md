@@ -81,7 +81,16 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - `docker compose exec -T php php bin/console app:account:list` – listet die Konten ohne Zugangsdaten auf.
 - `docker compose exec -T php php bin/console app:account:test <uuid>` – prüft die IMAP-Verbindung (TLS mit Zertifikatsprüfung), listet die Ordner und aktualisiert den Konto-Status (`connected`/`error`, Fehlercode in `lastSyncError`); Zugangsdaten werden nie ausgegeben.
 - `docker compose exec -T php php bin/console app:account:remove <uuid> --confirm` – entfernt ein Konto (ohne `--confirm` passiert nichts).
+- `docker compose exec -T php php bin/console app:sync:account <uuid>` – synchronisiert Ordner und Nachrichten-Header eines Kontos sofort (synchron).
+- `docker compose exec -T php php bin/console app:sync:run` – synchronisiert alle Konten nacheinander.
 - Neue Migrationen immer mit `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction` einspielen; `composer test` migriert die Test-Datenbank automatisch.
+
+### Hintergrund-Sync
+
+- Der Compose-Dienst `worker` konsumiert die `async`-Warteschlange (Doctrine-Transport, Tabelle `messenger_messages`).
+- Der Dienst `scheduler` stößt alle `SYNC_INTERVAL_SECONDS` (Standard: 300 s, in `.env`) einen Sync aller Konten an.
+- Pro Konto verhindert ein PostgreSQL-Advisory-Lock (`symfony/lock`, geteilt zwischen Web, Worker und Scheduler) parallele Sync-Läufe; ein zweiter Lauf wird übersprungen.
+- Der Sync ist idempotent: neue Header werden ergänzt, verschwundene UIDs entfernt, Flag-Änderungen übernommen; bei geänderter `UIDVALIDITY` wird der lokale Ordnerinhalt neu aufgebaut. Bei Fehlern wird nur der technische Fehlercode in `lastSyncError` gespeichert.
 
 - Alle PHP-/Composer-/Symfony-Befehle im Container: `docker compose exec -T php …`.
 - Datenbank-Port lokal: `127.0.0.1:5433`; die Test-DB `mailhub_test` legt das Init-Skript beim ersten Start an.
@@ -111,4 +120,5 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Block 3 abgeschlossen: Verschlüsselungsservice (libsodium) für Zugangsdaten/Tokens.
 - Block 4 abgeschlossen: Konto-Domäne, Migration und CLI (`app:account:add/list/remove`).
 - Block 5 abgeschlossen: IMAP-Bibliothek DirectoryTree ImapEngine (ADR 0007), gekapselter Adapter/Factory, Verbindungstest `app:account:test`.
-- Nächster Schritt: Block 6 – Ordner-/Nachrichten-Schema + Sync-Worker.
+- Block 6 umgesetzt (zur Prüfung): Ordner-/Nachrichten-/Anhang-Schema, Sync-Service mit inkrementellem Abgleich, Messenger-Worker, Scheduler und Konto-Lock (`app:sync:account`, `app:sync:run`).
+- Nächster Schritt: Block 7 – Basis-Login (User, Session, CSRF, Throttling).

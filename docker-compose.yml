@@ -38,7 +38,20 @@ services:
     build:
       context: docker/php
     working_dir: /app
-    command: ["tail", "-f", "/dev/null"]
+    command: ["php", "bin/console", "messenger:consume", "async"]
+    restart: unless-stopped
+    volumes:
+      - ./:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    build:
+      context: docker/php
+    working_dir: /app
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default"]
+    restart: unless-stopped
     volumes:
       - ./:/app
     depends_on:

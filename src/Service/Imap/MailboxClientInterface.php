@@ -17,4 +17,11 @@ interface MailboxClientInterface
      * @throws ImapException
      */
     public function listFolders(Account $account): array;
+
+    /**
+     * Opens a mailbox session; the caller is responsible for calling close().
+     *
+     * @throws ImapException
+     */
+    public function openSession(Account $account): MailboxSessionInterface;
 }
