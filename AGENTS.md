@@ -21,6 +21,7 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
 - `docs/02-regeln.md` – verbindliche Projektregeln (Details)
 - `docs/03-architektur.md` – Stack, Docker, Struktur, Sicherheitsarchitektur
 - `docs/04-umsetzungsplan.md` – detaillierter Block-für-Block-Plan
+- `docs/decisions.md` – Entscheidungsprotokoll (append-only)
 - `docs/adr/` – Architektur-Entscheidungen
 
 ## Projektspezifische Regeln
@@ -45,8 +46,10 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
    (Meilenstein 7, vor Deployment) angelegt; bis dahin lokaler Workflow
    (Feature-Branch von `main`, kleine Commits, lokaler Merge in `main`). Ab Remote:
    Push, Pull Request, Merge; Deploy nur von grünem `main`.
-7. **Entscheidungen dokumentieren:** Architektur-Entscheidungen in `docs/adr/`
-   (kurz: Kontext → Entscheidung → Konsequenzen).
+7. **Entscheidungen dokumentieren:** Nutzerentscheidungen in `docs/decisions.md`
+   (append-only: Datum, Entscheidung, Kontext, Alternativen, Konsequenzen);
+   Architektur-Entscheidungen zusätzlich in `docs/adr/` (kurz: Kontext →
+   Entscheidung → Konsequenzen).
 8. **Datenschutz/Löschkonzept:** nur speichern, was für Sync/Anzeige nötig ist;
    kein Tracking/Analytics von Drittanbietern; Löschkonzept für Konto- und
    Cache-Daten.
@@ -73,8 +76,11 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   `messenger_messages`), IMAP-Session (UIDs/Header/Flags/Status), SyncService
   (UID-Abgleich, Flags, UIDVALIDITY-Neuaufbau, verschwundene Ordner), Messenger-
   Transport/Handler, Konto-Lock (PostgreSQL Advisory), Scheduler,
-  `app:sync:account`/`app:sync:run` + Tests; zur Prüfung.
-- **Nächster Block 7:** Basis-Login (User, Session, CSRF, Throttling).
+  `app:sync:account`/`app:sync:run` + Tests; freigegeben und in `main`.
+- **Block 7 (2026-12-22):** Basis-Login (User-Entity, Form-Login/Logout, CSRF,
+  Login-Throttling, Session-Cookies, Security-Header-Grundlage, `app:user:create`)
+  + Tests; zur Prüfung.
+- **Nächster Block 8:** UI-Shell + i18n.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

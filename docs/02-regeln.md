@@ -26,8 +26,10 @@ aus früheren Projektregeln.
    lauffähig; Features auf Branches; kein Force-Push auf `main`. Bis das GitHub-Repo
    existiert (bis Block 21, vor dem Deployment): lokaler Merge in `main`. Danach:
    Push + Pull Request; Deploy nur von grünem `main`.
-4. **Entscheidungen dokumentieren.** Architektur-Entscheidungen in `docs/adr/`
-   (Kontext → Entscheidung → Konsequenzen).
+4. **Entscheidungen dokumentieren.** Nutzerentscheidungen in `docs/decisions.md`
+   (append-only: Datum, Entscheidung, Kontext, Alternativen, Konsequenzen);
+   Architektur-Entscheidungen zusätzlich in `docs/adr/` (Kontext → Entscheidung →
+   Konsequenzen).
 5. **Sprachen:** Doku/UI auf **Deutsch**; Code, Bezeichner, Kommentare, Exceptions,
    Testnamen, Commits und Routen/URLs auf **Englisch**. Angezeigte UI-Texte liegen in
    `translations/*.de.yaml` (i18n-fähig, Standardsprache Deutsch) und werden über Keys

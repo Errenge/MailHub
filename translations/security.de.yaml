@@ -1,0 +1,6 @@
+'Invalid credentials.': 'E-Mail-Adresse oder Passwort ist falsch.'
+'Invalid CSRF token.': 'Ungültiges CSRF-Token. Bitte lade die Seite neu und versuche es erneut.'
+'Account is disabled.': 'Dieses Konto ist deaktiviert.'
+'Too many failed login attempts, please try again later.': 'Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es später erneut.'
+'Too many failed login attempts, please try again in %minutes% minute.': 'Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es in %minutes% Minute erneut.'
+'Too many failed login attempts, please try again in %minutes% minutes.': 'Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es in %minutes% Minuten erneut.'

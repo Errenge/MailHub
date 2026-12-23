@@ -8,14 +8,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class HomeControllerTest extends WebTestCase
 {
-    public function testHomePageIsRenderedInGerman(): void
+    public function testGuestIsRedirectedFromHomeToLogin(): void
     {
         $client = self::createClient();
         $client->request('GET', '/');
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Deine Postfächer an einem Ort');
-        self::assertSelectorExists('link[rel="stylesheet"]');
-        self::assertSelectorNotExists('script[src*="jspm.io"]');
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
     }
 }

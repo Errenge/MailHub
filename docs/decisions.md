@@ -1,0 +1,112 @@
+# Entscheidungsprotokoll (Decision Log)
+
+Append-only: getroffene Entscheidungen werden nicht rückwirkend umgeschrieben;
+spätere Änderungen/Korrekturen werden als neuer Eintrag ergänzt und verweisen auf
+den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
+
+## 2026-12-19 – Stack, Architektur und Projektrahmen (Block 0)
+
+- **Entscheidung:** Symfony 7.4 LTS (PHP 8.4), Twig, Symfony UX (Turbo/Stimulus),
+  Tailwind CSS (AssetMapper, kein Node-Build), Doctrine ORM + PostgreSQL 17,
+  Symfony Messenger; lokale Docker-Umgebung (Web `127.0.0.1:8081`, DB
+  `127.0.0.1:5433`); Single-User-MVP (ADR 0006); GitHub-Repo erst in Block 21
+  (vor Deployment), bis dahin lokal.
+- **Kontext/Grund:** Persönlicher E-Mail-Aggregator, vorhandene Docker-Umgebung,
+  PostgreSQL für spätere Volltextsuche; Tailwind ab Projektstart gewünscht;
+  keine Registrierung/Mehrbenutzer nötig.
+- **Alternativen:** MariaDB statt PostgreSQL (verworfen: schwächere native
+  Volltextsuche); Tailwind erst in Meilenstein 3 (verworfen: sofortige
+  Einbindung gewünscht); GitHub-Repo sofort (verworfen: lokal bis MVP).
+- **Konsequenzen:** Alle Schemaänderungen über Doctrine-Migrationen; Host hat nur
+  Docker/Git; Single-User-Schutz über Login + `access_control` statt Voters.
+
+## 2026-12-19 – Verschlüsselung (ADR 0004)
+
+- **Entscheidung:** libsodium `sodium_crypto_secretbox` (XSalsa20-Poly1305),
+  zufällige Nonce pro Wert, Format `base64(nonce || ciphertext)`, Schlüssel
+  `APP_ENCRYPTION_KEY` (32 Byte base64) nur per Env, fail-fast ohne Fallback;
+  `\SensitiveParameterValue` und `__debugInfo()` gegen Dumps.
+- **Kontext/Grund:** Postfach-Passwörter/Tokens müssen verschlüsselt und
+  manipulationsgeschützt gespeichert werden; keine Eigenbau-Krypto.
+- **Alternativen:** OpenSSL/AES-GCM (verworfen: libsodium ist moderner Standard
+  und in PHP integriert); Schlüssel in DB (verworfen: schützt bei DB-Dump nicht).
+- **Konsequenzen:** Schlüsselverlust = Zugangsdaten unlesbar; Backup des
+  Schlüssels muss getrennt von DB-Dumps erfolgen (Block 21).
+
+## 2026-12-21 – Arbeitsablauf: eine Freigabe pro Block
+
+- **Entscheidung:** Jeder Block wird vollständig umgesetzt (inkl. Selbstprüfung
+  und frischem Review-Agenten) und dann zur Prüfung/Freigabe vorgelegt. Nach
+  Freigabe: commit/merge; direkt danach wird der nächste Block aus dem Plan
+  erarbeitet und wieder vorgelegt. Keine zusätzliche Start-Freigabe pro Block;
+  bei Unklarheiten/Abweichungen wird vorher gefragt.
+- **Kontext/Grund:** Nach Block 2 war eine zweite Freigabe pro Block verwirrend;
+  Der Betreiber hat den Ablauf am 2026-12-21 ausdrücklich so festgelegt.
+- **Alternativen:** Freigabe am Blockanfang + erneut nach Umsetzung (verworfen:
+  doppelte Freigabe); Freigabe nur am Anfang (verworfen: Prüfung des Ergebnisses
+  bleibt gewünscht).
+- **Konsequenzen:** `AGENTS.md`, `docs/02-regeln.md` und `docs/04-umsetzungsplan.md`
+  wurden entsprechend angepasst.
+
+## 2026-12-21 – IMAP-Bibliothek: DirectoryTree ImapEngine (ADR 0007)
+
+- **Entscheidung:** `directorytree/imapengine` (`^1.29`, installiert 1.29.3)
+  hinter eigenen Schnittstellen/Adapter; Alternative `webklex/php-imap` und
+  `ddeboer/imap` verworfen.
+- **Kontext/Grund:** PHP 8.4 hat `ext-imap` aus dem Kern entfernt und nach PECL
+  ausgelagert; `ddeboer/imap` verlangt `ext-imap` (und in 1.24 PHP 8.5+), ist
+  laut Projekt-Issue #597 ungepflegt und ohne XOAUTH2. ImapEngine ist reines PHP,
+  aktiv gepflegt (Release 2026-12-18), unterstützt OAuth/XOAUTH2, IDLE,
+  SPECIAL-USE und hat Test-Fakes.
+- **Alternativen:** `ddeboer/imap` (verworfen, s. o.); `webklex/php-imap`
+  (verworfen: Release 2025-04, größerer Laravel-Anteil im Abhängigkeitsbaum);
+  eigene IMAP-Implementierung (verworfen: zu großes Risiko/Wartungsaufwand).
+- **Konsequenzen:** 23 zusätzliche Pakete; Sicherheitshistorie der Bibliothek
+  (Command-Injection in alten Versionen, behoben) erfordert `composer audit` in
+  CI und keine ungeprüften Rohwerte; TLS-Zertifikatsprüfung fest aktiv,
+  Verbindungs-Timeout 15 s (Lese-Timeout = PHP `default_socket_timeout`).
+
+## 2026-12-22 – Sync-Modell, Zeitplanung und Konto-Lock (Block 6)
+
+- **Entscheidung:** Sync ist inkrementell/idempotent (UID-Abgleich, Flag-Update,
+  UIDVALIDITY-Neuaufbau, `\Noselect`/verschwundene Ordner inaktiv),
+  `SyncAccountMessage` enthält nur die Konto-UUID, Doctrine-Messenger-Transport
+  mit Migration (`messenger_messages`), periodischer Anstoß per Symfony
+  Scheduler (Intervall `SYNC_INTERVAL_SECONDS`, Default 300 s), Lock über
+  PostgreSQL-Advisory-Lock (`DoctrineDbalPostgreSqlStore`), gemeinsamer
+  `AccountSyncRunner` für CLI, Handler und Scheduler.
+- **Kontext/Grund:** Parallele Sync-Läufe (Scheduler, Worker, manueller Befehl)
+  dürfen sich nicht überlappen; keine Mail-Inhalte/Secrets in Queue oder Logs;
+  Plan aus `docs/04-umsetzungsplan.md` (Block 6).
+- **Alternativen:** Flock-Datei-Lock (verworfen: nicht zuverlässig über
+  Container/Prozesse auf Windows-Bind-Mounts); Lock nur im Worker (verworfen:
+  CLI-Läufe würden nicht geschützt); Konto-Objekt in Queue (verworfen:
+  Secrets/Inhalte im Payload).
+- **Konsequenzen:** Lock-TTL 15 min, Freigabe im `finally`; Advisory-Lock wird
+  beim Verbindungsende automatisch freigegeben; Intervalle unter 10 s werden
+  abgelehnt; fehlgeschlagene Syncs setzen Konto-Status `error` + technischen
+  Code (`IMAP_*`/`SYNC_FAILED`).
+
+## 2026-12-22 – Globale Standardregeln & Entscheidungsprotokoll
+
+- **Entscheidung:** Globale OpenCode-Standardregeln gelten zusätzlich zu den
+  projektspezifischen Regeln; `.gitignore` folgt der Standard-Baseline (inkl.
+  Secret-/Key-Muster); Projekt-Doku bleibt Deutsch (laut Projekt-AGENTS);
+  Entscheidungen werden zusätzlich in `docs/decisions.md` protokolliert.
+- **Kontext/Grund:** Neue globale Vorgaben (u. a. Decision Log, `.gitignore`-
+  Baseline, einheitlicher Block-Workflow) wurden am 2026-12-22 aktiv.
+- **Alternativen:** Nur ADRs nutzen (verworfen: Decision Log verlangt auch
+  nicht-architektonische Nutzerentscheidungen); Doku zweisprachig (verworfen:
+  Projekt-AGENTS legt Deutsch fest).
+- **Konsequenzen:** Jede künftige Nutzerentscheidung wird hier angehängt;
+  frühere Einträge bleiben unverändert.
+
+## 2026-12-22 – Freigabe Block 6
+
+- **Entscheidung:** Block 6 (Ordner-/Nachrichten-/Anhang-Schema, Sync-Service,
+  Messenger-Worker, Scheduler, Konto-Lock) wurde nach Review-Nachbesserungen
+  vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review-Blocker (Handler-Registrierung, Lock-Umgehung in
+  CLI, fehlende Session-Tests) wurden behoben und nachgeprüft.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 7 (Basis-Login) laut Plan.

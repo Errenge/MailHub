@@ -77,7 +77,7 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
 
 E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwaltet:
 
-- `docker compose exec -T php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe) ab. `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
+- `docker compose exec php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe; ohne `-T` ausführen, damit die Eingabe nicht echoet wird). `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
 - `docker compose exec -T php php bin/console app:account:list` – listet die Konten ohne Zugangsdaten auf.
 - `docker compose exec -T php php bin/console app:account:test <uuid>` – prüft die IMAP-Verbindung (TLS mit Zertifikatsprüfung), listet die Ordner und aktualisiert den Konto-Status (`connected`/`error`, Fehlercode in `lastSyncError`); Zugangsdaten werden nie ausgegeben.
 - `docker compose exec -T php php bin/console app:account:remove <uuid> --confirm` – entfernt ein Konto (ohne `--confirm` passiert nichts).
@@ -120,5 +120,13 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Block 3 abgeschlossen: Verschlüsselungsservice (libsodium) für Zugangsdaten/Tokens.
 - Block 4 abgeschlossen: Konto-Domäne, Migration und CLI (`app:account:add/list/remove`).
 - Block 5 abgeschlossen: IMAP-Bibliothek DirectoryTree ImapEngine (ADR 0007), gekapselter Adapter/Factory, Verbindungstest `app:account:test`.
-- Block 6 umgesetzt (zur Prüfung): Ordner-/Nachrichten-/Anhang-Schema, Sync-Service mit inkrementellem Abgleich, Messenger-Worker, Scheduler und Konto-Lock (`app:sync:account`, `app:sync:run`).
-- Nächster Schritt: Block 7 – Basis-Login (User, Session, CSRF, Throttling).
+- Block 6 abgeschlossen: Ordner-/Nachrichten-/Anhang-Schema, Sync-Service mit inkrementellem Abgleich, Messenger-Worker, Scheduler und Konto-Lock (`app:sync:account`, `app:sync:run`).
+- Block 7 umgesetzt (zur Prüfung): Basis-Login (Admin-Konto per `app:user:create`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage).
+- Nächster Schritt: Block 8 – UI-Shell + i18n.
+
+## Anmeldung
+
+- Admin-Konto einmalig anlegen: `docker compose exec php php bin/console app:user:create` (ohne `-T`, damit die Passworteingabe wirklich verdeckt bleibt; E-Mail + Passwort, mind. 12 Zeichen; nur ein Admin-Konto, keine Registrierung).
+- Passwort lokal zurücksetzen (falls vergessen): `docker compose exec php php bin/console app:user:reset-password <email>` (neues Passwort verdeckt eingeben).
+- Danach ist die App unter <http://127.0.0.1:8081> nur nach Login unter `/login` erreichbar; `/health` und Assets bleiben öffentlich. Abmelden per POST-Formular mit CSRF-Token.
+- Login-Throttling: nach 5 Fehlversuchen innerhalb einer Minute wird der Login kurzzeitig gesperrt.

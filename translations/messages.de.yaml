@@ -3,3 +3,10 @@ app:
 home:
     title: Deine Postfächer an einem Ort
     intro: MailHub bündelt deine E-Mail-Konten in einer einheitlichen, werbefreien Oberfläche.
+login:
+    title: Anmelden
+    email: E-Mail-Adresse
+    password: Passwort
+    submit: Anmelden
+    logged_in_as: 'Angemeldet als %email%'
+    logout: Abmelden

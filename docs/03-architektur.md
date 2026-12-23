@@ -127,6 +127,16 @@ MailHub/
    Verschieben per `UID MOVE`; Fallback nur `UID COPY` + `\Deleted` + `UID EXPUNGE`
    (UIDPLUS) – niemals globales `EXPUNGE`.
 
+**Umsetzung Auth (Block 7):** Single-Admin-Konto per `app:user:create` (Passwort
+via Symfony PasswordHasher, keine Registrierung); Form-Login unter `/login`
+(`_username`/`_password`, CSRF-Token `authenticate`), Logout nur per POST mit
+CSRF-Token `logout`; `access_control` schützt alles außer `/login`, `/health` und
+`/assets/`; Login-Throttling 5 Versuche/Minute; `UserChecker` lehnt inaktive
+Konten ab (nach außen generische Fehlermeldung); Session-Cookies
+`HttpOnly`/`SameSite=Lax`/`Secure=auto`; Security-Header-Listener setzt
+`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` (CSP folgt in
+Block 20).
+
 **Umsetzung Sync (Block 6):** `ImapEngineMailboxSession` kapselt UID-/Header-/Flag-
 Abrufe und Ordnerstatus (UIDVALIDITY/UIDNEXT/HIGHESTMODSEQ) je Verbindung.
 `SyncService` gleicht Ordner (SPECIAL-USE-Rollen, inaktive Ordner), UID-Bestände,
