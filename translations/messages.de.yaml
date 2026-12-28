@@ -33,3 +33,100 @@ dev:
         hint: Nur in der lokalen Entwicklungsumgebung sichtbar. Legt bei Bedarf einen Dev-Admin an und meldet dich direkt an.
         button: Als Dev-Admin anmelden
         success: Du bist als Dev-Admin angemeldet.
+account:
+    list:
+        title: Konten
+        intro: Verwalte deine E-Mail-Konten und sieh dir die synchronisierten Ordner an.
+        add: Konto hinzufügen
+        empty_title: Noch keine Konten
+        empty_description: Lege dein erstes E-Mail-Konto an, um Nachrichten zu synchronisieren.
+        last_sync: 'Letzter Sync: %time%'
+        never_synced: Noch nie synchronisiert
+        actions_label: 'Aktionen für %name%'
+        folders_title: Ordner
+    provider:
+        gmx: GMX
+        custom: Eigene Domain
+    tls:
+        implicit: SSL/TLS (implizit)
+        starttls: STARTTLS
+    status:
+        connected: Verbunden
+        disconnected: Getrennt
+        error: Fehler
+    folder:
+        role:
+            inbox: Posteingang
+            sent: Gesendet
+            drafts: Entwürfe
+            trash: Papierkorb
+            archive: Archiv
+            spam: Spam
+            other: Ordner
+    folders:
+        empty: Noch keine Ordner synchronisiert.
+        unread: Ungelesen
+    actions:
+        edit: Bearbeiten
+        test: Verbindung testen
+        sync: Sync jetzt
+        delete: Entfernen
+        cancel: Abbrechen
+    delete:
+        confirm: 'Konto „%name%“ und alle lokal gespeicherten Daten wirklich entfernen?'
+    new:
+        title: Konto hinzufügen
+        heading: Neues E-Mail-Konto
+    edit:
+        title: Konto bearbeiten
+        heading: 'Konto „%name%“ bearbeiten'
+    form:
+        section_account: Kontodaten
+        section_imap: IMAP (Posteingang)
+        section_smtp: SMTP (Versand)
+        section_credentials: Zugangsdaten
+        name: Anzeigename
+        email: E-Mail-Adresse
+        provider: Anbieter
+        imap_host: IMAP-Server
+        imap_port: IMAP-Port
+        imap_tls: IMAP-Verschlüsselung
+        smtp_host: SMTP-Server
+        smtp_port: SMTP-Port
+        smtp_tls: SMTP-Verschlüsselung
+        password: Passwort
+        password_edit: Neues Passwort
+        password_help: Wird verschlüsselt gespeichert und nie angezeigt.
+        password_help_edit: Nur ausfüllen, wenn du das Passwort ändern möchtest; entferne dafür das Häkchen „Zugangsdaten unverändert lassen“.
+        keep_credentials: Zugangsdaten unverändert lassen
+        keep_credentials_help: Aktiviert lassen, um das gespeicherte Passwort zu behalten.
+        submit_create: Konto speichern
+        submit_edit: Änderungen speichern
+        hint_presets: Bei GMX werden Server, Ports und Verschlüsselung passend vorbelegt; bei eigener Domain kannst du sie frei eintragen.
+    flash:
+        created: 'Konto „%name%“ wurde angelegt.'
+        updated: 'Konto „%name%“ wurde aktualisiert.'
+        deleted: 'Konto „%name%“ wurde entfernt.'
+        test_success: 'Verbindung zu „%name%“ war erfolgreich (%count% Ordner gefunden).'
+        test_failed: 'Verbindung zu „%name%“ fehlgeschlagen: %reason%'
+        sync_queued: 'Synchronisierung für „%name%“ wurde gestartet.'
+        rate_limited: Zu viele Anfragen. Bitte versuche es in einer Minute erneut.
+    error_codes:
+        unknown: Ein technischer Fehler ist aufgetreten. Bitte versuche es später erneut.
+        IMAP_CONNECTION_FAILED: Der Mailserver ist nicht erreichbar. Bitte Server und Port prüfen.
+        IMAP_TLS_FAILED: Die sichere Verbindung zum Mailserver (TLS) ist fehlgeschlagen.
+        IMAP_AUTHENTICATION_FAILED: Die Anmeldung am Mailserver ist fehlgeschlagen. Bitte Zugangsdaten prüfen.
+        IMAP_AUTH_TYPE_UNSUPPORTED: Diese Anmeldeart wird nicht unterstützt.
+        IMAP_CREDENTIALS_MISSING: Für dieses Konto sind keine Zugangsdaten gespeichert.
+        IMAP_CREDENTIALS_INVALID: Die gespeicherten Zugangsdaten konnten nicht entschlüsselt werden.
+        IMAP_FOLDER_LIST_FAILED: Die Ordner konnten nicht vom Mailserver geladen werden.
+        IMAP_STATUS_FAILED: Der Ordnerstatus konnte nicht vom Mailserver geladen werden.
+        IMAP_STATUS_INVALID: Der Mailserver hat einen ungültigen Ordnerstatus geliefert.
+        IMAP_UID_LIST_FAILED: Die Nachrichtenliste konnte nicht vom Mailserver geladen werden.
+        IMAP_HEADER_FETCH_FAILED: Nachrichtenkopfzeilen konnten nicht vom Mailserver geladen werden.
+        IMAP_HEADER_PARSE_FAILED: Nachrichtenkopfzeilen konnten nicht verarbeitet werden.
+        IMAP_FLAG_FETCH_FAILED: Nachrichtenstatus konnte nicht vom Mailserver geladen werden.
+        IMAP_FLAG_PARSE_FAILED: Nachrichtenstatus konnte nicht verarbeitet werden.
+        IMAP_FOLDER_LOOKUP_FAILED: Der Ordner konnte nicht aufgelöst werden.
+        IMAP_FOLDER_NOT_FOUND: Der Ordner wurde auf dem Mailserver nicht gefunden.
+        SYNC_FAILED: Die Synchronisierung ist fehlgeschlagen. Bitte versuche es später erneut.

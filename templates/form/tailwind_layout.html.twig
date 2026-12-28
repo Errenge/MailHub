@@ -1,0 +1,55 @@
+{% use 'form_div_layout.html.twig' %}
+
+{% block form_label %}
+    {% if label is not same as(false) %}
+        {% set label_attr = label_attr|merge({'class': ((label_attr.class|default('')) ~ ' block text-sm font-medium text-slate-700')|trim}) %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block form_widget_simple %}
+    {% if type|default('text') != 'hidden' %}
+        {% set attr = attr|merge({'class': ((attr.class|default('')) ~ ' mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600')|trim}) %}
+    {% endif %}
+    {{ parent() }}
+{% endblock %}
+
+{% block choice_widget_collapsed %}
+    {% set attr = attr|merge({'class': ((attr.class|default('')) ~ ' mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block checkbox_widget %}
+    {% set attr = attr|merge({'class': ((attr.class|default('')) ~ ' h-4 w-4 rounded border-slate-300 text-sky-700 focus:ring-sky-600')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block form_errors %}
+    {% if errors|length > 0 %}
+        <ul class="mt-1 space-y-1 text-sm text-red-700" role="alert">
+            {% for error in errors %}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
+
+{% block form_help %}
+    {% if help is not empty %}
+        <p id="{{ id }}_help" class="mt-1 text-xs leading-5 text-slate-500">{{ help|trans(help_translation_parameters, translation_domain) }}</p>
+    {% endif %}
+{% endblock %}
+
+{% block form_row %}
+    {% set row_attr = row_attr|merge({'class': ((row_attr.class|default('')) ~ ' space-y-1')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block form_row_render %}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{ form_label(form) }}
+        {{ form_widget(form, widget_attr) }}
+        {{ form_errors(form) }}
+        {{ form_help(form) }}
+    </div>
+{% endblock %}

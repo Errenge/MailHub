@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.new.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-2xl">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ 'account.new.heading'|trans }}</h1>
+        <div class="mt-6">
+            {% include 'account/_form.html.twig' with {
+                form: form,
+                is_edit: false,
+                submit_label: 'account.form.submit_create'|trans,
+            } only %}
+        </div>
+    </div>
+{% endblock %}

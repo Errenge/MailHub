@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Repository\AccountRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Account\AccountService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -22,7 +22,7 @@ final class RemoveAccountCommand extends Command
 {
     public function __construct(
         private readonly AccountRepository $accounts,
-        private readonly EntityManagerInterface $entityManager,
+        private readonly AccountService $accountService,
     ) {
         parent::__construct();
     }
@@ -59,8 +59,7 @@ final class RemoveAccountCommand extends Command
             return Command::FAILURE;
         }
 
-        $this->entityManager->remove($account);
-        $this->entityManager->flush();
+        $this->accountService->delete($account);
 
         $io->success(\sprintf('Account "%s" removed.', $account->getName()));
 

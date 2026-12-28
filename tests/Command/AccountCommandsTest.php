@@ -13,6 +13,7 @@ use App\Enum\AuthType;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Repository\AccountRepository;
+use App\Service\Account\AccountService;
 use App\Service\Crypto\EncryptionService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +25,7 @@ final class AccountCommandsTest extends KernelTestCase
 {
     private EntityManagerInterface $entityManager;
     private AccountRepository $accounts;
+    private AccountService $accountService;
     private EncryptionService $encryption;
     private Connection $connection;
 
@@ -33,6 +35,7 @@ final class AccountCommandsTest extends KernelTestCase
         $container = self::getContainer();
         $this->entityManager = $container->get(EntityManagerInterface::class);
         $this->accounts = $container->get(AccountRepository::class);
+        $this->accountService = $container->get(AccountService::class);
         $this->encryption = $container->get(EncryptionService::class);
         $this->connection = $container->get(Connection::class);
         $this->connection->executeStatement('DELETE FROM account');
@@ -313,13 +316,13 @@ final class AccountCommandsTest extends KernelTestCase
         $this->entityManager->flush();
         $id = $account->getId()->toRfc4122();
 
-        $withoutConfirm = $this->runCommand(new RemoveAccountCommand($this->accounts, $this->entityManager), ['id' => $id]);
+        $withoutConfirm = $this->runCommand(new RemoveAccountCommand($this->accounts, $this->accountService), ['id' => $id]);
         self::assertSame(Command::FAILURE, $withoutConfirm->getStatusCode());
         self::assertStringContainsString('Use --confirm to remove the account.', $withoutConfirm->getDisplay());
         self::assertNotNull($this->accounts->findOneById($id));
 
         $withConfirm = $this->runCommand(
-            new RemoveAccountCommand($this->accounts, $this->entityManager),
+            new RemoveAccountCommand($this->accounts, $this->accountService),
             ['id' => $id, '--confirm' => true],
         );
         self::assertSame(0, $withConfirm->getStatusCode(), $withConfirm->getDisplay());
@@ -329,7 +332,7 @@ final class AccountCommandsTest extends KernelTestCase
 
     public function testRemoveRejectsUnknownOrInvalidId(): void
     {
-        $command = new RemoveAccountCommand($this->accounts, $this->entityManager);
+        $command = new RemoveAccountCommand($this->accounts, $this->accountService);
 
         $unknown = $this->runCommand($command, ['id' => '01900000-0000-7000-8000-000000000000', '--confirm' => true]);
         self::assertSame(Command::FAILURE, $unknown->getStatusCode());

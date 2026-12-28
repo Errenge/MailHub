@@ -30,8 +30,10 @@ final class UiShellTest extends WebTestCase
         self::assertSame('Posteingang', trim((string) $inbox->text()));
         self::assertSame('page', $inbox->attr('aria-current'));
 
-        self::assertSame(2, $nav->filter('span[aria-disabled="true"]')->count());
-        self::assertStringContainsString('Konten', (string) $nav->text());
+        $accounts = $nav->filter('a[href="/accounts"]');
+        self::assertCount(1, $accounts);
+        self::assertSame('Konten', trim((string) $accounts->text()));
+        self::assertSame(1, $nav->filter('span[aria-disabled="true"]')->count());
         self::assertStringContainsString('Suche', (string) $nav->text());
         self::assertStringContainsString('Folgt in einem späteren Schritt', (string) $nav->text());
 

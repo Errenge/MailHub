@@ -85,7 +85,13 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Flash-Meldungen, Partials für Pagination/Empty-State/Bestätigungsdialog,
   Confirm-Stimulus-Controller, i18n-Dateien inkl. `validators.de.yaml`) + Tests;
   freigegeben und in `main`.
-- **Nächster Block 9:** Konten- & Ordnerverwaltung im UI.
+- **Block 9 (2026-12-28):** Konten- & Ordnerverwaltung im UI (`symfony/form`,
+  `symfony/validator`, Liste, Anlegen/Bearbeiten mit Validierung & CSRF,
+  Verbindungstest mit Rate-Limit, „Sync jetzt“, Entfernen mit Bestätigung und
+  Anhangs-Aufräumen, Ordnerbaum mit Ungelesen-Zählern); Tests; freigegeben und
+  in `main`.
+- **Zwischenschritt (2026-12-28):** Darkmode für die bestehende UI (vor Block 10).
+- **Nächster Block 10:** Unified Inbox + Nachrichtenliste.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

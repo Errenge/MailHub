@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
-use App\Enum\AccountStatus;
 use App\Repository\AccountRepository;
+use App\Service\Account\AccountConnectionTester;
 use App\Service\Imap\Exception\ImapException;
-use App\Service\Imap\MailboxClientInterface;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -24,8 +22,7 @@ final class TestAccountCommand extends Command
 {
     public function __construct(
         private readonly AccountRepository $accounts,
-        private readonly MailboxClientInterface $mailboxClient,
-        private readonly EntityManagerInterface $entityManager,
+        private readonly AccountConnectionTester $connectionTester,
     ) {
         parent::__construct();
     }
@@ -55,20 +52,12 @@ final class TestAccountCommand extends Command
         }
 
         try {
-            $folders = $this->mailboxClient->listFolders($account);
+            $folders = $this->connectionTester->test($account);
         } catch (ImapException $exception) {
-            $account->setStatus(AccountStatus::Error);
-            $account->setLastSyncError($exception->getErrorCode());
-            $this->entityManager->flush();
-
             $io->error(\sprintf('%s [%s]', $exception->getMessage(), $exception->getErrorCode()));
 
             return Command::FAILURE;
         }
-
-        $account->setStatus(AccountStatus::Connected);
-        $account->setLastSyncError(null);
-        $this->entityManager->flush();
 
         $io->success(\sprintf('Connection successful for "%s". Found %d folder(s).', $account->getName(), \count($folders)));
 

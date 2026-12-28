@@ -1,0 +1,126 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.list.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ 'account.list.title'|trans }}</h1>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{{ 'account.list.intro'|trans }}</p>
+        </div>
+        <a
+            href="{{ path('app_account_new') }}"
+            class="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
+        >
+            {{ 'account.list.add'|trans }}
+        </a>
+    </div>
+
+    {% if accounts is empty %}
+        <div class="mt-8">
+            {% include '_empty_state.html.twig' with {
+                title: 'account.list.empty_title'|trans,
+                description: 'account.list.empty_description'|trans,
+                action_label: 'account.list.add'|trans,
+                action_url: path('app_account_new'),
+            } only %}
+        </div>
+    {% else %}
+        <div class="mt-8 space-y-6">
+            {% for item in accounts %}
+                {% set account = item.account %}
+                <article
+                    class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+                    aria-labelledby="account-{{ account.id.toRfc4122() }}-title"
+                >
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <h2 id="account-{{ account.id.toRfc4122() }}-title" class="text-lg font-semibold text-slate-900">
+                                {{ account.name }}
+                            </h2>
+                            <p class="mt-0.5 text-sm text-slate-600">{{ account.emailAddress }}</p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                {{ ('account.provider.' ~ account.provider.value)|trans }}
+                                · IMAP {{ account.imapHost }}:{{ account.imapPort }} ({{ ('account.tls.' ~ account.imapTlsMode.value)|trans }})
+                                · SMTP {{ account.smtpHost }}:{{ account.smtpPort }} ({{ ('account.tls.' ~ account.smtpTlsMode.value)|trans }})
+                            </p>
+                        </div>
+                        <div class="flex flex-col items-start gap-2 sm:items-end">
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
+                                {{ account.status.value == 'connected' ? 'bg-emerald-100 text-emerald-800' : (account.status.value == 'error' ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700') }}">
+                                {{ ('account.status.' ~ account.status.value)|trans }}
+                            </span>
+                            <p class="text-xs text-slate-500">
+                                {% if account.lastSyncedAt %}
+                                    {{ 'account.list.last_sync'|trans({'%time%': account.lastSyncedAt|date('d.m.Y H:i')}) }}
+                                {% else %}
+                                    {{ 'account.list.never_synced'|trans }}
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if item.errorMessage %}
+                        <p role="alert" class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                            {{ item.errorMessage }}
+                        </p>
+                    {% endif %}
+
+                    <div class="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="{{ 'account.list.actions_label'|trans({'%name%': account.name}) }}">
+                        <a
+                            href="{{ path('app_account_edit', {id: account.id.toRfc4122()}) }}"
+                            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                        >
+                            {{ 'account.actions.edit'|trans }}
+                        </a>
+
+                        <form method="post" action="{{ path('app_account_test', {id: account.id.toRfc4122()}) }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_test_' ~ account.id.toRfc4122()) }}">
+                            <button
+                                type="submit"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                            >
+                                {{ 'account.actions.test'|trans }}
+                            </button>
+                        </form>
+
+                        <form method="post" action="{{ path('app_account_sync', {id: account.id.toRfc4122()}) }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sync_' ~ account.id.toRfc4122()) }}">
+                            <button
+                                type="submit"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                            >
+                                {{ 'account.actions.sync'|trans }}
+                            </button>
+                        </form>
+
+                        <form
+                            method="post"
+                            action="{{ path('app_account_delete', {id: account.id.toRfc4122()}) }}"
+                            data-controller="confirm"
+                            data-confirm="{{ 'account.delete.confirm'|trans({'%name%': account.name}) }}"
+                        >
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_delete_' ~ account.id.toRfc4122()) }}">
+                            <button
+                                type="submit"
+                                class="rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-600"
+                            >
+                                {{ 'account.actions.delete'|trans }}
+                            </button>
+                            {% include '_confirm_dialog.html.twig' with {dialog_id: 'delete-account-' ~ account.id.toRfc4122()} only %}
+                        </form>
+                    </div>
+
+                    <section class="mt-5 border-t border-slate-100 pt-4" aria-labelledby="account-{{ account.id.toRfc4122() }}-folders-title">
+                        <h3 id="account-{{ account.id.toRfc4122() }}-folders-title" class="text-sm font-semibold text-slate-800">
+                            {{ 'account.list.folders_title'|trans }}
+                        </h3>
+                        <div class="mt-2">
+                            {% include 'account/_folder_tree.html.twig' with {nodes: item.folders} only %}
+                        </div>
+                    </section>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

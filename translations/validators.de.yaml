@@ -1,2 +1,21 @@
-# Projekt-spezifische Validierungsmeldungen (Deutsch).
-# Die Formulare und eigenen Constraints folgen ab Block 9.
+account:
+    form:
+        error:
+            name_required: Bitte gib einen Anzeigenamen ein.
+            name_too_long: Der Anzeigename darf höchstens 255 Zeichen lang sein.
+            email_required: Bitte gib eine E-Mail-Adresse ein.
+            email_invalid: Bitte gib eine gültige E-Mail-Adresse ein.
+            email_too_long: Die E-Mail-Adresse darf höchstens 320 Zeichen lang sein.
+            provider_required: Bitte wähle einen Anbieter.
+            imap_host_required: Bitte gib den IMAP-Server ein.
+            smtp_host_required: Bitte gib den SMTP-Server ein.
+            host_too_long: Der Server-Name darf höchstens 255 Zeichen lang sein.
+            host_invalid: Der Server-Name enthält ungültige Zeichen.
+            port_required: Bitte gib einen Port ein.
+            port_range: Der Port muss zwischen 1 und 65535 liegen.
+            tls_required: Bitte wähle eine Verschlüsselung.
+            password_required: Bitte gib das Passwort ein.
+            password_conflict: Entferne das Häkchen „Zugangsdaten unverändert lassen“, um das Passwort zu ändern.
+            password_too_long: Das Passwort darf höchstens 1024 Zeichen lang sein.
+'This value is not valid.': Die Eingabe ist ungültig.
+'This value is not a valid number.': Bitte gib eine gültige Zahl ein.

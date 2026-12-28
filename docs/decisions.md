@@ -162,3 +162,15 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   separat als Login-Block-Commit übernommen.
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 9 (Konten- & Ordnerverwaltung im UI) laut Plan.
+
+## 2026-12-28 – Freigabe Block 9 & Darkmode-Zwischenschritt
+
+- **Entscheidung:** Block 9 (Konten- & Ordnerverwaltung im UI) wurde vom Betreiber
+  freigegeben und in `main` übernommen. Vor Block 10 (Unified Inbox) wird als
+  Zwischenschritt ein Darkmode für die bestehende UI ergänzt.
+- **Kontext/Grund:** Review ohne offene Blocker; der Betreiber wünscht kurzfristig einen
+  Darkmode als Zwischenschritt (Wunsch vom 2026-12-28).
+- **Alternativen:** Darkmode erst später als eigener Block (verworfen: Wunsch
+  jetzt); direkt mit Block 10 weitermachen (verworfen: ausdrücklicher Wunsch).
+- **Konsequenzen:** Block 9 ist in `main`; der Darkmode wird auf einem eigenen
+  Branch umgesetzt, reviewt und zur Freigabe vorgelegt; Block 10 folgt danach.

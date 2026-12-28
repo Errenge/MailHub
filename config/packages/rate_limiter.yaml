@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        account_test:
+            policy: sliding_window
+            limit: 5
+            interval: '1 minute'
+        account_actions:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'

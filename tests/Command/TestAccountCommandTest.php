@@ -10,6 +10,7 @@ use App\Enum\AccountStatus;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Repository\AccountRepository;
+use App\Service\Account\AccountConnectionTester;
 use App\Service\Crypto\EncryptionService;
 use App\Service\Imap\Exception\ImapConnectionException;
 use App\Service\Imap\Exception\ImapOperationException;
@@ -57,7 +58,7 @@ final class TestAccountCommandTest extends KernelTestCase
             new RemoteFolder('INBOX', 'INBOX', '/', ['\HasNoChildren']),
             new RemoteFolder('Sent', 'Sent', '/', ['\Sent']),
         ]);
-        $tester = $this->runCommand(new TestAccountCommand($this->accounts, $client, $this->entityManager), $account->getId()->toRfc4122());
+        $tester = $this->runCommand(new TestAccountCommand($this->accounts, new AccountConnectionTester($client, $this->entityManager)), $account->getId()->toRfc4122());
 
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('Connection successful', $tester->getDisplay());
@@ -78,7 +79,7 @@ final class TestAccountCommandTest extends KernelTestCase
     {
         $account = $this->createPersistedAccount();
         $client = new FakeMailboxClient(exception: new ImapConnectionException('Could not connect to the IMAP server.'));
-        $tester = $this->runCommand(new TestAccountCommand($this->accounts, $client, $this->entityManager), $account->getId()->toRfc4122());
+        $tester = $this->runCommand(new TestAccountCommand($this->accounts, new AccountConnectionTester($client, $this->entityManager)), $account->getId()->toRfc4122());
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('Could not connect to the IMAP server. [IMAP_CONNECTION_FAILED]', $tester->getDisplay());
@@ -96,7 +97,7 @@ final class TestAccountCommandTest extends KernelTestCase
     {
         $account = $this->createPersistedAccount();
         $tester = $this->runCommand(
-            new TestAccountCommand($this->accounts, new FakeMailboxClient([]), $this->entityManager),
+            new TestAccountCommand($this->accounts, new AccountConnectionTester(new FakeMailboxClient([]), $this->entityManager)),
             $account->getId()->toRfc4122(),
         );
 
@@ -116,7 +117,7 @@ final class TestAccountCommandTest extends KernelTestCase
         $client = new FakeMailboxClient(
             exception: new ImapOperationException('Could not retrieve IMAP folders.', 'IMAP_FOLDER_LIST_FAILED'),
         );
-        $tester = $this->runCommand(new TestAccountCommand($this->accounts, $client, $this->entityManager), $account->getId()->toRfc4122());
+        $tester = $this->runCommand(new TestAccountCommand($this->accounts, new AccountConnectionTester($client, $this->entityManager)), $account->getId()->toRfc4122());
 
         self::assertSame(Command::FAILURE, $tester->getStatusCode());
         self::assertStringContainsString('[IMAP_FOLDER_LIST_FAILED]', $tester->getDisplay());
@@ -130,7 +131,7 @@ final class TestAccountCommandTest extends KernelTestCase
 
     public function testRejectsInvalidOrUnknownAccountId(): void
     {
-        $command = new TestAccountCommand($this->accounts, new FakeMailboxClient(), $this->entityManager);
+        $command = new TestAccountCommand($this->accounts, new AccountConnectionTester(new FakeMailboxClient(), $this->entityManager));
 
         $empty = $this->runCommand($command, '   ');
         self::assertSame(Command::FAILURE, $empty->getStatusCode());

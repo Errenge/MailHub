@@ -147,6 +147,22 @@ Wiederverwendbare Partials: `_flash_messages`, `_empty_state`, `_pagination`,
 barrierefreie Bestätigungsdialoge). UI-Texte liegen in `translations/messages.de.yaml`
 und `translations/validators.de.yaml` (Deutsch als Standard, i18n-fähig).
 
+**Umsetzung Konten- & Ordnerverwaltung (Block 9):** Routen `/accounts` (Liste),
+`/accounts/new`, `/accounts/{id}/edit` (Symfony Form `AccountFormType` mit
+`AccountFormData`-Validierung, CSRF, deutschen Fehlermeldungen über
+`translations/validators.de.yaml`), `/accounts/{id}/test`, `/accounts/{id}/sync`
+und `/accounts/{id}/delete` (jeweils nur POST mit CSRF-Token). Passwörter werden
+verdeckt eingehalten, nie vorbelegt und verschlüsselt gespeichert; beim Bearbeiten
+bleiben die Zugangsdaten standardmäßig unverändert. „Sync jetzt“ dispatcht
+`SyncAccountMessage` (Lock verhindert Doppel-Läufe), „Verbindung testen“ nutzt
+den gemeinsamen `AccountConnectionTester` (Rate-Limit 5/Minute), Fehler werden
+nur als nutzerfreundlicher Text aus technischen Fehlercodes angezeigt.
+Konto-Entfernen löscht lokale DB-Daten per Cascade und räumt Anhangsdateien
+unterhalb von `var/attachments/` sicher auf (`storagePath` relativ, kein
+Pfad-Ausbruch). Der Ordnerbaum wird pro Konto aus der lokalen DB gebaut
+(`FolderTreeBuilder`, aktive Ordner, Spezialrollen, Ungelesen-Zähler) und
+verlinkt auf `/?folder=<uuid>` (Filter folgt in Block 10).
+
 **Umsetzung Sync (Block 6):** `ImapEngineMailboxSession` kapselt UID-/Header-/Flag-
 Abrufe und Ordnerstatus (UIDVALIDITY/UIDNEXT/HIGHESTMODSEQ) je Verbindung.
 `SyncService` gleicht Ordner (SPECIAL-USE-Rollen, inaktive Ordner), UID-Bestände,

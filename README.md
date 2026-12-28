@@ -73,9 +73,15 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
 8. `docker compose exec -T php php bin/console tailwind:build` (bei CSS-Änderungen `--watch`).
 9. App öffnen: <http://127.0.0.1:8081>, Health-Check: <http://127.0.0.1:8081/health>.
 
-## Konten per CLI verwalten
+## Konten verwalten
 
-E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwaltet:
+Im Web-UI unter <http://127.0.0.1:8081/accounts> lassen sich Konten anlegen,
+bearbeiten, testen und entfernen sowie synchronisierte Ordner mit Ungelesen-Zählern
+ansehen. Aktionen („Verbindung testen“, „Sync jetzt“, „Entfernen“) sind per POST +
+CSRF geschützt; „Entfernen“ nutzt den Bestätigungsdialog und räumt lokale Daten
+inklusive Anhangsdateien auf. Passwörter werden nie angezeigt.
+
+Alternativ per Kommandozeile im Container:
 
 - `docker compose exec php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe; ohne `-T` ausführen, damit die Eingabe nicht echoet wird). `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
 - `docker compose exec -T php php bin/console app:account:list` – listet die Konten ohne Zugangsdaten auf.
@@ -123,7 +129,9 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Block 6 abgeschlossen: Ordner-/Nachrichten-/Anhang-Schema, Sync-Service mit inkrementellem Abgleich, Messenger-Worker, Scheduler und Konto-Lock (`app:sync:account`, `app:sync:run`).
 - Block 7 abgeschlossen: Basis-Login (Admin-Konto per `app:user:create`, Passwort-Reset `app:user:reset-password`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage).
 - Block 8 abgeschlossen: UI-Shell mit Basis-Layout, Navigation, Flash-Meldungen, wiederverwendbaren Partials und i18n-Dateien.
-- Nächster Schritt: Block 9 – Konten- & Ordnerverwaltung im UI.
+- Block 9 abgeschlossen: Konten- & Ordnerverwaltung im UI (Anlegen/Bearbeiten mit Validierung, Verbindungstest mit Rate-Limit, „Sync jetzt“, Entfernen mit Bestätigung und Dateiaufräumen, Ordnerbaum mit Ungelesen-Zählern).
+- Zwischenschritt: Darkmode für die bestehende UI (vor Block 10).
+- Nächster Schritt: Block 10 – Unified Inbox + Nachrichtenliste.
 
 ## Anmeldung
 

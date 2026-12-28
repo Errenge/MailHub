@@ -1,0 +1,14 @@
+{#
+    Folder tree for one account.
+    Variables:
+      nodes (list<FolderTreeNode>, required)
+#}
+{% if nodes is empty %}
+    <p class="text-sm text-slate-500">{{ 'account.folders.empty'|trans }}</p>
+{% else %}
+    <ul class="space-y-1 text-sm" role="list">
+        {% for node in nodes %}
+            {% include 'account/_folder_tree_node.html.twig' with {node: node} only %}
+        {% endfor %}
+    </ul>
+{% endif %}

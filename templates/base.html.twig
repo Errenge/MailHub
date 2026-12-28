@@ -42,13 +42,14 @@
                                 </a>
                             </li>
                             <li>
-                                <span
-                                    aria-disabled="true"
-                                    class="block cursor-not-allowed rounded px-2 py-1.5 text-slate-400"
-                                    title="{{ 'nav.coming_soon'|trans }}"
+                                {% set accountsRoute = currentRoute in ['app_accounts_index', 'app_account_new', 'app_account_edit'] %}
+                                <a
+                                    href="{{ path('app_accounts_index') }}"
+                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 {{ accountsRoute ? 'bg-slate-100 text-sky-800' : '' }}"
+                                    {% if accountsRoute %}aria-current="page"{% endif %}
                                 >
-                                    {{ 'nav.accounts'|trans }}<span class="sr-only"> – {{ 'nav.coming_soon'|trans }}</span>
-                                </span>
+                                    {{ 'nav.accounts'|trans }}
+                                </a>
                             </li>
                             <li>
                                 <span
