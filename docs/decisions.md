@@ -138,3 +138,27 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Konsequenzen:** Kein Prod-Risiko (Umgebungsprüfung + CSRF + Test für 404 in
   Prod); Dev-Konto bleibt rein lokal; im Dev-Modus kann jeder mit Zugriff auf
   `127.0.0.1:8081` den Button nutzen (Bindung nur lokal, akzeptiert).
+
+## 2026-12-28 – Dev-Schnellzugang als eigener Login-Block-Commit
+
+- **Entscheidung:** Der Dev-Schnellzugang wird als eigener Commit
+  (`feat: add dev-only quick login for local development`) zum Login-Block
+  (Block 7) eingeordnet und nicht mit der UI-Shell (Block 8) vermischt.
+- **Kontext/Grund:** Wunsch vom Betreiber bei der Block-8-Freigabe (2026-12-28),
+  damit die Block-Historie sauber getrennt bleibt.
+- **Alternativen:** Gemeinsamer Commit mit Block 8 (verworfen: vermischt Login-
+  und UI-Themen).
+- **Konsequenzen:** Block 8 enthält nur UI-Shell/i18n; das Carbon-Sicherheitsupdate
+  liegt als eigener `chore`-Commit davor, der Dev-Schnellzugang als eigener
+  `feat`-Commit.
+
+## 2026-12-28 – Freigabe Block 8
+
+- **Entscheidung:** Block 8 (UI-Shell + i18n: Basis-Layout, Skip-Link, Navigation,
+  Flash-Meldungen, Partials für Pagination/Empty-State/Bestätigungsdialog,
+  Confirm-Stimulus-Controller, `translations/validators.de.yaml`) wurde nach
+  Review-Nachbesserungen vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review ohne offene Blocker; der Dev-Schnellzugang wurde
+  separat als Login-Block-Commit übernommen.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 9 (Konten- & Ordnerverwaltung im UI) laut Plan.

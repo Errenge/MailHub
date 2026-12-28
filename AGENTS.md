@@ -81,7 +81,11 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Login-Throttling, Session-Cookies, Security-Header-Grundlage, `app:user:create`,
   `app:user:reset-password`) + Dev-Schnellzugang (nur dev/test) + Tests;
   freigegeben und in `main`.
-- **Nächster Block 8:** UI-Shell + i18n.
+- **Block 8 (2026-12-23/28):** UI-Shell (Basis-Layout, Skip-Link, Navigation,
+  Flash-Meldungen, Partials für Pagination/Empty-State/Bestätigungsdialog,
+  Confirm-Stimulus-Controller, i18n-Dateien inkl. `validators.de.yaml`) + Tests;
+  freigegeben und in `main`.
+- **Nächster Block 9:** Konten- & Ordnerverwaltung im UI.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

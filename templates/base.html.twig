@@ -12,6 +12,78 @@
         {% endblock %}
     </head>
     <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        {% block body %}{% endblock %}
+        <a
+            href="#main"
+            class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sky-800 focus:shadow focus:outline-none focus:ring-2 focus:ring-sky-600"
+        >
+            {{ 'layout.skip_to_content'|trans }}
+        </a>
+
+        {% if app.user %}
+            {% set currentRoute = app.request.attributes.get('_route') ?? '' %}
+            <header class="border-b border-slate-200 bg-white">
+                <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+                    <a
+                        href="{{ path('app_home') }}"
+                        class="rounded text-lg font-bold tracking-tight text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
+                    >
+                        {{ 'app.name'|trans }}
+                    </a>
+
+                    <nav aria-label="{{ 'nav.main'|trans }}" class="order-3 w-full sm:order-none sm:w-auto">
+                        <ul class="flex flex-wrap items-center gap-1 text-sm font-medium">
+                            <li>
+                                <a
+                                    href="{{ path('app_home') }}"
+                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 {{ currentRoute == 'app_home' ? 'bg-slate-100 text-sky-800' : '' }}"
+                                    {% if currentRoute == 'app_home' %}aria-current="page"{% endif %}
+                                >
+                                    {{ 'nav.inbox'|trans }}
+                                </a>
+                            </li>
+                            <li>
+                                <span
+                                    aria-disabled="true"
+                                    class="block cursor-not-allowed rounded px-2 py-1.5 text-slate-400"
+                                    title="{{ 'nav.coming_soon'|trans }}"
+                                >
+                                    {{ 'nav.accounts'|trans }}<span class="sr-only"> – {{ 'nav.coming_soon'|trans }}</span>
+                                </span>
+                            </li>
+                            <li>
+                                <span
+                                    aria-disabled="true"
+                                    class="block cursor-not-allowed rounded px-2 py-1.5 text-slate-400"
+                                    title="{{ 'nav.coming_soon'|trans }}"
+                                >
+                                    {{ 'nav.search'|trans }}<span class="sr-only"> – {{ 'nav.coming_soon'|trans }}</span>
+                                </span>
+                            </li>
+                        </ul>
+                    </nav>
+
+                    <div class="flex items-center gap-3 text-sm">
+                        <span class="hidden text-slate-600 sm:inline">{{ app.user.userIdentifier }}</span>
+                        <form method="post" action="{{ path('app_logout') }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                            <button
+                                type="submit"
+                                class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
+                            >
+                                {{ 'login.logout'|trans }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+        {% endif %}
+
+        <div class="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
+            {% include '_flash_messages.html.twig' %}
+        </div>
+
+        <main id="main" tabindex="-1" class="mx-auto w-full max-w-5xl px-4 pb-12 pt-2 sm:px-6">
+            {% block body %}{% endblock %}
+        </main>
     </body>
 </html>

@@ -1,0 +1,40 @@
+{#
+    Reusable pagination navigation.
+    Variables:
+      page (int, required, 1-based; clamped into 1..total_pages)
+      total_pages (int, required)
+      route (string, required, Symfony route name)
+      route_params (array, optional)
+#}
+{% if total_pages is defined and total_pages > 1 %}
+    {% set currentPage = page < 1 ? 1 : (page > total_pages ? total_pages : page) %}
+    <nav aria-label="{{ 'pagination.label'|trans }}" class="mt-6 flex items-center justify-between gap-4 text-sm">
+        {% if currentPage > 1 %}
+            <a
+                href="{{ path(route, (route_params|default({}))|merge({'page': currentPage - 1})) }}"
+                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+            >
+                {{ 'pagination.previous'|trans }}
+            </a>
+        {% else %}
+            <span aria-disabled="true" class="cursor-not-allowed rounded-md border border-slate-200 px-3 py-1.5 text-slate-400">
+                {{ 'pagination.previous'|trans }}
+            </span>
+        {% endif %}
+
+        <span class="text-slate-600">{{ 'pagination.page_of'|trans({'%page%': currentPage, '%total%': total_pages}) }}</span>
+
+        {% if currentPage < total_pages %}
+            <a
+                href="{{ path(route, (route_params|default({}))|merge({'page': currentPage + 1})) }}"
+                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+            >
+                {{ 'pagination.next'|trans }}
+            </a>
+        {% else %}
+            <span aria-disabled="true" class="cursor-not-allowed rounded-md border border-slate-200 px-3 py-1.5 text-slate-400">
+                {{ 'pagination.next'|trans }}
+            </span>
+        {% endif %}
+    </nav>
+{% endif %}

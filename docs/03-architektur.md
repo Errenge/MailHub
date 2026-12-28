@@ -139,6 +139,14 @@ Block 20). In `dev`/`test` gibt es zusätzlich einen Dev-Schnellzugang
 (`/dev/quick-login`, POST + CSRF, legt bei Bedarf `dev@mailhub.local` an); in
 Prod ist die Route 404 und der Button ausgeblendet.
 
+**Umsetzung UI-Shell (Block 8):** `templates/base.html.twig` liefert Skip-Link,
+Header/Navigation (Inbox verlinkt; Konten/Suche bis zu den jeweiligen Blöcken als
+deaktivierte Platzhalter), Flash-Meldungen und genau ein `<main id="main">`.
+Wiederverwendbare Partials: `_flash_messages`, `_empty_state`, `_pagination`,
+`_confirm_dialog` (+ Stimulus-Controller `confirm_controller.js` für
+barrierefreie Bestätigungsdialoge). UI-Texte liegen in `translations/messages.de.yaml`
+und `translations/validators.de.yaml` (Deutsch als Standard, i18n-fähig).
+
 **Umsetzung Sync (Block 6):** `ImapEngineMailboxSession` kapselt UID-/Header-/Flag-
 Abrufe und Ordnerstatus (UIDVALIDITY/UIDNEXT/HIGHESTMODSEQ) je Verbindung.
 `SyncService` gleicht Ordner (SPECIAL-USE-Rollen, inaktive Ordner), UID-Bestände,

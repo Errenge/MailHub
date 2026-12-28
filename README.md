@@ -121,8 +121,9 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Block 4 abgeschlossen: Konto-Domäne, Migration und CLI (`app:account:add/list/remove`).
 - Block 5 abgeschlossen: IMAP-Bibliothek DirectoryTree ImapEngine (ADR 0007), gekapselter Adapter/Factory, Verbindungstest `app:account:test`.
 - Block 6 abgeschlossen: Ordner-/Nachrichten-/Anhang-Schema, Sync-Service mit inkrementellem Abgleich, Messenger-Worker, Scheduler und Konto-Lock (`app:sync:account`, `app:sync:run`).
-- Block 7 abgeschlossen: Basis-Login (Admin-Konto per `app:user:create`, Passwort-Reset `app:user:reset-password`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage) + Dev-Schnellzugang (nur dev/test).
-- Nächster Schritt: Block 8 – UI-Shell + i18n.
+- Block 7 abgeschlossen: Basis-Login (Admin-Konto per `app:user:create`, Passwort-Reset `app:user:reset-password`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage).
+- Block 8 abgeschlossen: UI-Shell mit Basis-Layout, Navigation, Flash-Meldungen, wiederverwendbaren Partials und i18n-Dateien.
+- Nächster Schritt: Block 9 – Konten- & Ordnerverwaltung im UI.
 
 ## Anmeldung
 

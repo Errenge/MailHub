@@ -1,5 +1,13 @@
 app:
     name: MailHub
+layout:
+    skip_to_content: Zum Inhalt springen
+nav:
+    main: Hauptnavigation
+    inbox: Posteingang
+    accounts: Konten
+    search: Suche
+    coming_soon: Folgt in einem späteren Schritt
 home:
     title: Deine Postfächer an einem Ort
     intro: MailHub bündelt deine E-Mail-Konten in einer einheitlichen, werbefreien Oberfläche.
@@ -8,8 +16,16 @@ login:
     email: E-Mail-Adresse
     password: Passwort
     submit: Anmelden
-    logged_in_as: 'Angemeldet als %email%'
     logout: Abmelden
+pagination:
+    label: Seitennavigation
+    previous: Zurück
+    next: Weiter
+    page_of: 'Seite %page% von %total%'
+confirm:
+    title: Bitte bestätigen
+    cancel: Abbrechen
+    proceed: Bestätigen
 dev:
     quick_login:
         title: Entwickler-Schnellzugang

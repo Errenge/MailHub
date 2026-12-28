@@ -1,0 +1,35 @@
+{#
+    Reusable accessible confirmation dialog for destructive forms.
+    Place inside a <form data-controller="confirm" data-confirm="..."> element.
+    Variables:
+      dialog_id (string, optional, default "confirm-dialog"; use unique ids when
+      multiple confirmation dialogs appear on the same page)
+#}
+{% set id = dialog_id|default('confirm-dialog') %}
+<dialog
+    data-confirm-target="dialog"
+    aria-labelledby="{{ id }}-title"
+    aria-describedby="{{ id }}-message"
+    class="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50"
+>
+    <div class="p-6">
+        <h2 id="{{ id }}-title" class="text-lg font-semibold text-slate-900">{{ 'confirm.title'|trans }}</h2>
+        <p id="{{ id }}-message" data-confirm-target="message" class="mt-2 text-sm leading-6 text-slate-600"></p>
+        <div class="mt-6 flex flex-wrap justify-end gap-3">
+            <button
+                type="button"
+                data-action="confirm#cancel"
+                class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+            >
+                {{ 'confirm.cancel'|trans }}
+            </button>
+            <button
+                type="button"
+                data-action="confirm#proceed"
+                class="rounded-md bg-red-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2"
+            >
+                {{ 'confirm.proceed'|trans }}
+            </button>
+        </div>
+    </div>
+</dialog>

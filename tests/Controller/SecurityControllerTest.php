@@ -115,8 +115,15 @@ final class SecurityControllerTest extends WebTestCase
 
         self::assertResponseRedirects();
         $crawler = $client->followRedirect();
+        self::assertSame('login-error', $crawler->filter('[role="alert"]')->attr('id'));
         self::assertSelectorTextContains('[role="alert"]', 'E-Mail-Adresse oder Passwort ist falsch.');
-        self::assertSame('admin@example.com', $crawler->filter('input[name="_username"]')->attr('value'));
+        $username = $crawler->filter('input[name="_username"]');
+        self::assertSame('admin@example.com', $username->attr('value'));
+        self::assertSame('true', $username->attr('aria-invalid'));
+        self::assertSame('login-error', $username->attr('aria-describedby'));
+        $password = $crawler->filter('input[name="_password"]');
+        self::assertSame('true', $password->attr('aria-invalid'));
+        self::assertSame('login-error', $password->attr('aria-describedby'));
         $this->assertGuestIsRedirected($client);
     }
 
