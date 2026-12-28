@@ -10,3 +10,10 @@ login:
     submit: Anmelden
     logged_in_as: 'Angemeldet als %email%'
     logout: Abmelden
+dev:
+    quick_login:
+        title: Entwickler-Schnellzugang
+        environment: 'nur %env%'
+        hint: Nur in der lokalen Entwicklungsumgebung sichtbar. Legt bei Bedarf einen Dev-Admin an und meldet dich direkt an.
+        button: Als Dev-Admin anmelden
+        success: Du bist als Dev-Admin angemeldet.

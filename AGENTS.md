@@ -77,9 +77,10 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   (UID-Abgleich, Flags, UIDVALIDITY-Neuaufbau, verschwundene Ordner), Messenger-
   Transport/Handler, Konto-Lock (PostgreSQL Advisory), Scheduler,
   `app:sync:account`/`app:sync:run` + Tests; freigegeben und in `main`.
-- **Block 7 (2026-12-22):** Basis-Login (User-Entity, Form-Login/Logout, CSRF,
-  Login-Throttling, Session-Cookies, Security-Header-Grundlage, `app:user:create`)
-  + Tests; zur Prüfung.
+- **Block 7 (2026-12-22/28):** Basis-Login (User-Entity, Form-Login/Logout, CSRF,
+  Login-Throttling, Session-Cookies, Security-Header-Grundlage, `app:user:create`,
+  `app:user:reset-password`) + Dev-Schnellzugang (nur dev/test) + Tests;
+  freigegeben und in `main`.
 - **Nächster Block 8:** UI-Shell + i18n.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)

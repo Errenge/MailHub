@@ -110,3 +110,31 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   CLI, fehlende Session-Tests) wurden behoben und nachgeprüft.
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 7 (Basis-Login) laut Plan.
+
+## 2026-12-23 – Freigabe Block 7
+
+- **Entscheidung:** Block 7 (Basis-Login: Admin-Konto, Form-Login/Logout mit
+  CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage,
+  `app:user:create`/`app:user:reset-password`) wurde nach Review-Nachbesserungen
+  vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review ohne Blocker/Majors; kleinere Punkte
+  (E-Mail-Normalisierung beim Login, Rate-Limiter-Testisolation, Übersetzungen,
+  Passwort-Reset, `-T` bei verdeckter Eingabe) wurden behoben und nachgeprüft.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 8 (UI-Shell + i18n) laut Plan.
+
+## 2026-12-28 – Dev-Schnellzugang (nur dev/test)
+
+- **Entscheidung:** Auf der Login-Seite erscheint nur in `APP_ENV=dev`/`test` ein
+  Button „Als Dev-Admin anmelden“ (`POST /dev/quick-login` mit CSRF-Token). Er
+  legt bei Bedarf das lokale Konto `dev@mailhub.local` mit zufälligem Passwort-Hash
+  an und meldet direkt an. In Prod/anderen Umgebungen ist der Button ausgeblendet
+  und die Route liefert 404.
+- **Kontext/Grund:** Der Betreiber möchte die App lokal ohne manuelles Anlegen von
+  Zugangsdaten testen können (Wunsch vom 2026-12-28); passt zum Login-Block 7.
+- **Alternativen:** Festes Demo-Passwort in Doku/Seeds (verworfen: zusätzlicher
+  Schritt, unnötiger Klartext); nur `app:user:create` (verworfen: Hürde beim
+  Testen). Auto-Anlage nur im Dev-Modus gewählt.
+- **Konsequenzen:** Kein Prod-Risiko (Umgebungsprüfung + CSRF + Test für 404 in
+  Prod); Dev-Konto bleibt rein lokal; im Dev-Modus kann jeder mit Zugriff auf
+  `127.0.0.1:8081` den Button nutzen (Bindung nur lokal, akzeptiert).

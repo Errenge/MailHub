@@ -135,7 +135,9 @@ CSRF-Token `logout`; `access_control` schützt alles außer `/login`, `/health` 
 Konten ab (nach außen generische Fehlermeldung); Session-Cookies
 `HttpOnly`/`SameSite=Lax`/`Secure=auto`; Security-Header-Listener setzt
 `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` (CSP folgt in
-Block 20).
+Block 20). In `dev`/`test` gibt es zusätzlich einen Dev-Schnellzugang
+(`/dev/quick-login`, POST + CSRF, legt bei Bedarf `dev@mailhub.local` an); in
+Prod ist die Route 404 und der Button ausgeblendet.
 
 **Umsetzung Sync (Block 6):** `ImapEngineMailboxSession` kapselt UID-/Header-/Flag-
 Abrufe und Ordnerstatus (UIDVALIDITY/UIDNEXT/HIGHESTMODSEQ) je Verbindung.

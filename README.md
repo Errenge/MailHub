@@ -121,7 +121,7 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Block 4 abgeschlossen: Konto-Domäne, Migration und CLI (`app:account:add/list/remove`).
 - Block 5 abgeschlossen: IMAP-Bibliothek DirectoryTree ImapEngine (ADR 0007), gekapselter Adapter/Factory, Verbindungstest `app:account:test`.
 - Block 6 abgeschlossen: Ordner-/Nachrichten-/Anhang-Schema, Sync-Service mit inkrementellem Abgleich, Messenger-Worker, Scheduler und Konto-Lock (`app:sync:account`, `app:sync:run`).
-- Block 7 umgesetzt (zur Prüfung): Basis-Login (Admin-Konto per `app:user:create`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage).
+- Block 7 abgeschlossen: Basis-Login (Admin-Konto per `app:user:create`, Passwort-Reset `app:user:reset-password`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage) + Dev-Schnellzugang (nur dev/test).
 - Nächster Schritt: Block 8 – UI-Shell + i18n.
 
 ## Anmeldung
@@ -130,3 +130,4 @@ E-Mail-Konten werden vorerst per Kommandozeile im Container angelegt und verwalt
 - Passwort lokal zurücksetzen (falls vergessen): `docker compose exec php php bin/console app:user:reset-password <email>` (neues Passwort verdeckt eingeben).
 - Danach ist die App unter <http://127.0.0.1:8081> nur nach Login unter `/login` erreichbar; `/health` und Assets bleiben öffentlich. Abmelden per POST-Formular mit CSRF-Token.
 - Login-Throttling: nach 5 Fehlversuchen innerhalb einer Minute wird der Login kurzzeitig gesperrt.
+- **Nur lokale Entwicklung (`APP_ENV=dev`/`test`):** Auf der Login-Seite gibt es einen Button „Als Dev-Admin anmelden“. Er legt bei Bedarf das lokale Konto `dev@mailhub.local` an und meldet direkt an; in Prod ist der Button ausgeblendet und die Route `/dev/quick-login` liefert 404.
