@@ -3,7 +3,23 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light dark">
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+        <script>
+            (() => {
+                try {
+                    const stored = localStorage.getItem('mailhub.theme');
+                    const dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    if (dark) {
+                        document.documentElement.classList.add('dark');
+                    }
+                } catch {
+                    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                        document.documentElement.classList.add('dark');
+                    }
+                }
+            })();
+        </script>
         {% block stylesheets %}
             <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         {% endblock %}
@@ -11,21 +27,21 @@
             {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
         <a
             href="#main"
-            class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sky-800 focus:shadow focus:outline-none focus:ring-2 focus:ring-sky-600"
+            class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sky-800 focus:shadow focus:outline-none focus:ring-2 focus:ring-sky-600 dark:focus:bg-slate-900 dark:focus:text-sky-300 dark:focus:ring-sky-400"
         >
             {{ 'layout.skip_to_content'|trans }}
         </a>
 
         {% if app.user %}
             {% set currentRoute = app.request.attributes.get('_route') ?? '' %}
-            <header class="border-b border-slate-200 bg-white">
+            <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
                     <a
                         href="{{ path('app_home') }}"
-                        class="rounded text-lg font-bold tracking-tight text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
+                        class="rounded text-lg font-bold tracking-tight text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2 dark:text-sky-400 dark:focus:ring-sky-400 dark:focus:ring-offset-slate-900"
                     >
                         {{ 'app.name'|trans }}
                     </a>
@@ -35,7 +51,7 @@
                             <li>
                                 <a
                                     href="{{ path('app_home') }}"
-                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 {{ currentRoute == 'app_home' ? 'bg-slate-100 text-sky-800' : '' }}"
+                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus:ring-sky-400 {{ currentRoute == 'app_home' ? 'bg-slate-100 text-sky-800 dark:bg-slate-800 dark:text-sky-300' : '' }}"
                                     {% if currentRoute == 'app_home' %}aria-current="page"{% endif %}
                                 >
                                     {{ 'nav.inbox'|trans }}
@@ -45,7 +61,7 @@
                                 {% set accountsRoute = currentRoute in ['app_accounts_index', 'app_account_new', 'app_account_edit'] %}
                                 <a
                                     href="{{ path('app_accounts_index') }}"
-                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 {{ accountsRoute ? 'bg-slate-100 text-sky-800' : '' }}"
+                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus:ring-sky-400 {{ accountsRoute ? 'bg-slate-100 text-sky-800 dark:bg-slate-800 dark:text-sky-300' : '' }}"
                                     {% if accountsRoute %}aria-current="page"{% endif %}
                                 >
                                     {{ 'nav.accounts'|trans }}
@@ -54,7 +70,7 @@
                             <li>
                                 <span
                                     aria-disabled="true"
-                                    class="block cursor-not-allowed rounded px-2 py-1.5 text-slate-400"
+                                    class="block cursor-not-allowed rounded px-2 py-1.5 text-slate-400 dark:text-slate-600"
                                     title="{{ 'nav.coming_soon'|trans }}"
                                 >
                                     {{ 'nav.search'|trans }}<span class="sr-only"> – {{ 'nav.coming_soon'|trans }}</span>
@@ -64,12 +80,13 @@
                     </nav>
 
                     <div class="flex items-center gap-3 text-sm">
-                        <span class="hidden text-slate-600 sm:inline">{{ app.user.userIdentifier }}</span>
+                        {% include '_theme_toggle.html.twig' %}
+                        <span class="hidden text-slate-600 sm:inline dark:text-slate-400">{{ app.user.userIdentifier }}</span>
                         <form method="post" action="{{ path('app_logout') }}">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                             <button
                                 type="submit"
-                                class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
+                                class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400 dark:focus:ring-offset-slate-900"
                             >
                                 {{ 'login.logout'|trans }}
                             </button>

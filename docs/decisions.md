@@ -174,3 +174,27 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   jetzt); direkt mit Block 10 weitermachen (verworfen: ausdrücklicher Wunsch).
 - **Konsequenzen:** Block 9 ist in `main`; der Darkmode wird auf einem eigenen
   Branch umgesetzt, reviewt und zur Freigabe vorgelegt; Block 10 folgt danach.
+
+
+## 2026-12-28 - Laufzeitumgebung auf dem Server umgezogen
+
+- **Entscheidung:** Die Docker-Laufzeit (`php`, `nginx`, `db`, `worker`, `scheduler`) läuft ab sofort auf dem neuen Server Server (Ubuntu Server 24.04.5 LTS, Docker, VPN, LAN `192.0.2.10`) statt auf dem Windows-Haupt-PC. Der lokale Ordner `<projektordner>` bleibt Arbeits-/Quellkopie; die Server-Kopie unter `/srv/mailhub` wird per `<lokales Sync-Skript> -Project MailHub` synchronisiert. DB-Daten liegen nur noch auf dem Server (Dump vom lokalen Docker übernommen, noch keine Konten); Docker Desktop auf dem Haupt-PC wurde entfernt.
+- **Kontext/Grund:** Der Mini-PC wurde als Server für Docker + VPN eingerichtet; die Projekte sollen dort laufen und Platz auf dem vollen C:-Laufwerk des Haupt-PCs sparen.
+- **Alternativen:** Weiter lokal auf dem Haupt-PC entwickeln und betreiben (verworfen: C: voll, Server soll genutzt werden); Projekte direkt auf dem Server bearbeiten (verworfen: Agents arbeiten auf dem Haupt-PC an lokalen Ordnern).
+- **Konsequenzen:** Web im Heimnetz unter <http://192.0.2.10:8081> (Override-Bindings, DB nur lokal); Codeänderungen vor Server-Tests syncen; globale Server-Doku `lokale Server-Doku`. Commits/Pushes weiter nur nach Freigabe.
+
+
+## 2026-12-28 - Nachtrag: Lokale Ordner auf D:, VPN auf dem Haupt-PC
+
+- **Nachtrag (spätere Ergänzung):** Die lokalen Arbeitskopien liegen jetzt unter `<projekte-ordner>\<Projekt>` (verschoben von `C:\Users\<user>\Desktop\Projekte`; der alte Pfad ist eine Verzeichnis-Junction auf `<projekte-ordner>`). Der Haupt-PC hat VPN installiert (`<vpn-client>`, Gerät `client-pc`, `100.64.0.2`); die Web-App ist zusätzlich unter <http://100.64.0.1:8081> erreichbar. `lokales Sync-Skript` nutzt `<projekte-ordner>`.
+
+## 2026-12-29 – Freigabe Darkmode
+
+- **Entscheidung:** Der Darkmode-Zwischenschritt (Systempräferenz + Umschalter,
+  `localStorage`, Tailwind-Dark-Varianten in allen Templates/Partials/Formularen)
+  wurde vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review ohne offene Blocker nach Kontrast-Korrektur der
+  Primär- und Löschen-Buttons; Tests auf dem Server grün (222 Tests, 1226
+  Prüfungen).
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 10 (Unified Inbox + Nachrichtenliste) laut Plan.

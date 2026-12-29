@@ -130,7 +130,7 @@ Alternativ per Kommandozeile im Container:
 - Block 7 abgeschlossen: Basis-Login (Admin-Konto per `app:user:create`, Passwort-Reset `app:user:reset-password`, Login/Logout mit CSRF, Login-Throttling, sichere Session-Cookies, Security-Header-Grundlage).
 - Block 8 abgeschlossen: UI-Shell mit Basis-Layout, Navigation, Flash-Meldungen, wiederverwendbaren Partials und i18n-Dateien.
 - Block 9 abgeschlossen: Konten- & Ordnerverwaltung im UI (Anlegen/Bearbeiten mit Validierung, Verbindungstest mit Rate-Limit, „Sync jetzt“, Entfernen mit Bestätigung und Dateiaufräumen, Ordnerbaum mit Ungelesen-Zählern).
-- Zwischenschritt: Darkmode für die bestehende UI (vor Block 10).
+- Zwischenschritt abgeschlossen: Darkmode für die bestehende UI (Systempräferenz + Umschalter im Header/Login, gespeichert in `localStorage`).
 - Nächster Schritt: Block 10 – Unified Inbox + Nachrichtenliste.
 
 ## Anmeldung

@@ -5,12 +5,12 @@
 {% block body %}
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ 'account.list.title'|trans }}</h1>
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{{ 'account.list.intro'|trans }}</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">{{ 'account.list.title'|trans }}</h1>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">{{ 'account.list.intro'|trans }}</p>
         </div>
         <a
             href="{{ path('app_account_new') }}"
-            class="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2"
+            class="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2 dark:bg-sky-700 dark:hover:bg-sky-800 dark:focus:ring-sky-400 dark:focus:ring-offset-slate-950"
         >
             {{ 'account.list.add'|trans }}
         </a>
@@ -30,16 +30,16 @@
             {% for item in accounts %}
                 {% set account = item.account %}
                 <article
-                    class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+                    class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                     aria-labelledby="account-{{ account.id.toRfc4122() }}-title"
                 >
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div class="min-w-0">
-                            <h2 id="account-{{ account.id.toRfc4122() }}-title" class="text-lg font-semibold text-slate-900">
+                            <h2 id="account-{{ account.id.toRfc4122() }}-title" class="text-lg font-semibold text-slate-900 dark:text-slate-100">
                                 {{ account.name }}
                             </h2>
-                            <p class="mt-0.5 text-sm text-slate-600">{{ account.emailAddress }}</p>
-                            <p class="mt-1 text-xs text-slate-500">
+                            <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{{ account.emailAddress }}</p>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                 {{ ('account.provider.' ~ account.provider.value)|trans }}
                                 · IMAP {{ account.imapHost }}:{{ account.imapPort }} ({{ ('account.tls.' ~ account.imapTlsMode.value)|trans }})
                                 · SMTP {{ account.smtpHost }}:{{ account.smtpPort }} ({{ ('account.tls.' ~ account.smtpTlsMode.value)|trans }})
@@ -47,10 +47,10 @@
                         </div>
                         <div class="flex flex-col items-start gap-2 sm:items-end">
                             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold
-                                {{ account.status.value == 'connected' ? 'bg-emerald-100 text-emerald-800' : (account.status.value == 'error' ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700') }}">
+                                {{ account.status.value == 'connected' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' : (account.status.value == 'error' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300') }}">
                                 {{ ('account.status.' ~ account.status.value)|trans }}
                             </span>
-                            <p class="text-xs text-slate-500">
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
                                 {% if account.lastSyncedAt %}
                                     {{ 'account.list.last_sync'|trans({'%time%': account.lastSyncedAt|date('d.m.Y H:i')}) }}
                                 {% else %}
@@ -61,7 +61,7 @@
                     </div>
 
                     {% if item.errorMessage %}
-                        <p role="alert" class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                        <p role="alert" class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
                             {{ item.errorMessage }}
                         </p>
                     {% endif %}
@@ -69,7 +69,7 @@
                     <div class="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="{{ 'account.list.actions_label'|trans({'%name%': account.name}) }}">
                         <a
                             href="{{ path('app_account_edit', {id: account.id.toRfc4122()}) }}"
-                            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
                         >
                             {{ 'account.actions.edit'|trans }}
                         </a>
@@ -78,7 +78,7 @@
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_test_' ~ account.id.toRfc4122()) }}">
                             <button
                                 type="submit"
-                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
                             >
                                 {{ 'account.actions.test'|trans }}
                             </button>
@@ -88,7 +88,7 @@
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sync_' ~ account.id.toRfc4122()) }}">
                             <button
                                 type="submit"
-                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
                             >
                                 {{ 'account.actions.sync'|trans }}
                             </button>
@@ -103,7 +103,7 @@
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_delete_' ~ account.id.toRfc4122()) }}">
                             <button
                                 type="submit"
-                                class="rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-600"
+                                class="rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-600 dark:border-red-800 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950 dark:focus:ring-red-400"
                             >
                                 {{ 'account.actions.delete'|trans }}
                             </button>
@@ -111,8 +111,8 @@
                         </form>
                     </div>
 
-                    <section class="mt-5 border-t border-slate-100 pt-4" aria-labelledby="account-{{ account.id.toRfc4122() }}-folders-title">
-                        <h3 id="account-{{ account.id.toRfc4122() }}-folders-title" class="text-sm font-semibold text-slate-800">
+                    <section class="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800" aria-labelledby="account-{{ account.id.toRfc4122() }}-folders-title">
+                        <h3 id="account-{{ account.id.toRfc4122() }}-folders-title" class="text-sm font-semibold text-slate-800 dark:text-slate-200">
                             {{ 'account.list.folders_title'|trans }}
                         </h3>
                         <div class="mt-2">

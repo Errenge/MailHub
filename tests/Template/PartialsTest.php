@@ -171,6 +171,21 @@ final class PartialsTest extends KernelTestCase
         self::assertStringContainsString('id="delete-1-message"', $html);
     }
 
+    public function testThemeTogglePartialRendersAccessibleButton(): void
+    {
+        $html = $this->render('_theme_toggle.html.twig', []);
+
+        self::assertStringContainsString('type="button"', $html);
+        self::assertStringContainsString('data-controller="theme"', $html);
+        self::assertStringContainsString('data-action="theme#toggle"', $html);
+        self::assertStringContainsString('aria-label="Zum dunklen Design wechseln"', $html);
+        self::assertStringContainsString('data-theme-light-label-value="Zum hellen Design wechseln"', $html);
+        self::assertStringContainsString('data-theme-dark-label-value="Zum dunklen Design wechseln"', $html);
+        self::assertStringContainsString('dark:hidden', $html);
+        self::assertStringContainsString('dark:block', $html);
+        self::assertStringContainsString('aria-hidden="true"', $html);
+    }
+
     /**
      * @param array<string, mixed> $context
      */

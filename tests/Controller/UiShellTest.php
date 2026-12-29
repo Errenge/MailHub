@@ -40,6 +40,13 @@ final class UiShellTest extends WebTestCase
         self::assertCount(1, $crawler->filter('form[action="/logout"]'));
         self::assertStringContainsString('Abmelden', (string) $crawler->filter('form[action="/logout"] button')->text());
         self::assertStringContainsString('admin@example.com', (string) $crawler->filter('header')->text());
+
+        $themeToggle = $crawler->filter('header button[data-controller="theme"]');
+        self::assertCount(1, $themeToggle);
+        self::assertSame('Zum dunklen Design wechseln', $themeToggle->attr('aria-label'));
+        self::assertSame('Zum dunklen Design wechseln', $themeToggle->attr('data-theme-dark-label-value'));
+        self::assertSame('Zum hellen Design wechseln', $themeToggle->attr('data-theme-light-label-value'));
+        self::assertStringContainsString("localStorage.getItem('mailhub.theme')", (string) $client->getResponse()->getContent());
     }
 
     public function testGuestShellHasSkipLinkAndSingleMainButNoNavigation(): void
@@ -53,6 +60,7 @@ final class UiShellTest extends WebTestCase
         self::assertCount(0, $crawler->filter('header'));
         self::assertCount(0, $crawler->filter('nav[aria-label="Hauptnavigation"]'));
         self::assertCount(0, $crawler->filter('form[action="/logout"]'));
+        self::assertCount(1, $crawler->filter('main button[data-controller="theme"]'));
         self::assertStringNotContainsString('admin@example.com', (string) $crawler->filter('body')->text());
     }
 
@@ -63,6 +71,8 @@ final class UiShellTest extends WebTestCase
         $expected = [
             'app.name' => 'MailHub',
             'layout.skip_to_content' => 'Zum Inhalt springen',
+            'theme.switch_to_dark' => 'Zum dunklen Design wechseln',
+            'theme.switch_to_light' => 'Zum hellen Design wechseln',
             'nav.main' => 'Hauptnavigation',
             'nav.inbox' => 'Posteingang',
             'nav.accounts' => 'Konten',

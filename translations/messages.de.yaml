@@ -2,6 +2,9 @@ app:
     name: MailHub
 layout:
     skip_to_content: Zum Inhalt springen
+theme:
+    switch_to_dark: Zum dunklen Design wechseln
+    switch_to_light: Zum hellen Design wechseln
 nav:
     main: Hauptnavigation
     inbox: Posteingang

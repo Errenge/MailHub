@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Class-based dark mode (toggled on <html> by theme_controller.js). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+    color-scheme: light;
+}
+
+html.dark {
+    color-scheme: dark;
+}
+
 /* Source directories for Tailwind v4 utility class detection */
 @source "../../templates";
 @source "../../assets";

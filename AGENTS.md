@@ -90,7 +90,8 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Verbindungstest mit Rate-Limit, „Sync jetzt“, Entfernen mit Bestätigung und
   Anhangs-Aufräumen, Ordnerbaum mit Ungelesen-Zählern); Tests; freigegeben und
   in `main`.
-- **Zwischenschritt (2026-12-28):** Darkmode für die bestehende UI (vor Block 10).
+- **Zwischenschritt (2026-12-28/29):** Darkmode für die bestehende UI
+  (Systempräferenz + Umschalter, `localStorage`); freigegeben und in `main`.
 - **Nächster Block 10:** Unified Inbox + Nachrichtenliste.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
@@ -103,3 +104,14 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
 - PHP/Composer/Symfony immer im Container, nie auf dem Host.
 - `APP_ENV` nie in `docker-compose.yml` setzen (überschreibt PHPUnit `APP_ENV=test`).
 - Prod-Secrets nur als Server-Umgebungsvariablen; `.env.docker.example` ist die Vorlage (`.env.local`/`.env.docker` gitignored).
+
+
+## Server-Laufzeitumgebung (seit 2026-12-28)
+
+- Laufzeit (Docker: `php`, `nginx`, `db`, `worker`, `scheduler`) läuft auf dem Server, nicht mehr auf dem Haupt-PC. Lokaler Ordner `<projekte-ordner>\MailHub` (alter Pfad `C:\Users\<user>\Desktop\Projekte` ist Junction auf `<projekte-ordner>`) bleibt Arbeits-/Quellkopie der Agents; auf dem Server liegt eine synchronisierte Laufzeitkopie unter `/srv/mailhub` (inkl. `.git`-Arbeitsstand und `.env*`; DB nur auf dem Server, noch keine Konten eingerichtet).
+- Web im Heimnetz: <http://192.0.2.10:8081> (leitet auf `/login`); von außen per VPN-SSH-Tunnel. SSH-Zugang, Sync und Server-Befehle: globale Doku `lokale Server-Doku`.
+- Codeänderungen vor dem Ausführen/Testen auf dem Server syncen:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File <lokales Sync-Skript> -Project MailHub`
+  (überträgt Code ohne `vendor/`, `var/`, `.phpunit.cache/`, `assets/vendor/`; führt `composer install`, Migrationen und `tailwind:build` aus; gelöschte Dateien werden auf dem Server nicht automatisch entfernt).
+- Checks/Tests auf dem Server: im Server-Projektordner `docker compose exec -T php composer check`; Test-DB `mailhub_test` wird vom Init-Skript angelegt.
+- Keine Commits/Pushes/Branchwechsel ohne Freigabe des Users (unverändert).

@@ -147,6 +147,15 @@ Wiederverwendbare Partials: `_flash_messages`, `_empty_state`, `_pagination`,
 barrierefreie Bestätigungsdialoge). UI-Texte liegen in `translations/messages.de.yaml`
 und `translations/validators.de.yaml` (Deutsch als Standard, i18n-fähig).
 
+**Umsetzung Darkmode (Zwischenschritt):** Tailwind v4 mit klassenbasiertem
+`dark:`-Variant (`@custom-variant dark` in `assets/styles/app.css`, `html.dark`).
+Standard ist die Systempräferenz (`prefers-color-scheme`); ein Umschalter
+(`_theme_toggle.html.twig` + `theme_controller.js`) wechselt das Farbschema und
+merkt es lokal (`localStorage`-Key `mailhub.theme`). Ein kleines Inline-Script im
+`<head>` setzt die Klasse vor dem ersten Paint (kein Aufblitzen), `color-scheme`
+wird für Formularelemente/Scrollbars mitgeschaltet. Alle Templates, Partials und
+das Formular-Theme enthalten Dark-Varianten.
+
 **Umsetzung Konten- & Ordnerverwaltung (Block 9):** Routen `/accounts` (Liste),
 `/accounts/new`, `/accounts/{id}/edit` (Symfony Form `AccountFormType` mit
 `AccountFormData`-Validierung, CSRF, deutschen Fehlermeldungen über
