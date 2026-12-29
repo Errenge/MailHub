@@ -11,9 +11,40 @@ nav:
     accounts: Konten
     search: Suche
     coming_soon: Folgt in einem späteren Schritt
-home:
-    title: Deine Postfächer an einem Ort
-    intro: MailHub bündelt deine E-Mail-Konten in einer einheitlichen, werbefreien Oberfläche.
+inbox:
+    title: Posteingang
+    intro: Nachrichten aus den Posteingangsordnern aller Konten.
+    navigation: Postfächer und Ordner
+    message_count: 'Nachrichten: %count%'
+    only_unread: Nur ungelesen
+    show_all: Alle anzeigen
+    unread: Ungelesen
+    unread_label: ungelesen
+    has_attachment: Mit Anhang
+    unknown_sender: Unbekannter Absender
+    no_subject: (Kein Betreff)
+    filter_account: 'Gefiltert nach Konto: %account%'
+    reset_filter: Filter zurücksetzen
+    folder_account: 'Konto: %account%'
+    back_to_inbox: Zurück zum Posteingang
+    empty:
+        no_accounts:
+            title: Noch keine Konten
+            description: Lege zuerst ein E-Mail-Konto an, um Nachrichten zu synchronisieren.
+            action: Konto hinzufügen
+        inbox:
+            title: Noch keine Nachrichten im Posteingang
+            description: Synchronisiere ein Konto oder warte auf den nächsten automatischen Sync.
+            action: Konten verwalten
+        unread_inbox:
+            title: Keine ungelesenen Nachrichten
+            description: Im Posteingang ist gerade alles gelesen.
+        folder:
+            title: Keine Nachrichten in diesem Ordner
+            description: Sobald Nachrichten synchronisiert sind, erscheinen sie hier.
+        unread_folder:
+            title: Keine ungelesenen Nachrichten in diesem Ordner
+            description: In diesem Ordner ist gerade alles gelesen.
 login:
     title: Anmelden
     email: E-Mail-Adresse

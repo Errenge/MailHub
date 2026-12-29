@@ -7,7 +7,9 @@ namespace App\Repository;
 use App\Entity\Account;
 use App\Entity\Folder;
 use App\Entity\Message;
+use App\Enum\SpecialFolderRole;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -44,6 +46,45 @@ final class MessageRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<Message>
+     */
+    public function findPage(MessageListFilter $filter, int $limit, int $offset): array
+    {
+        /** @var list<Message> $result */
+        $result = $this->createFilteredQueryBuilder($filter)
+            ->select('m', 'a', 'f')
+            ->orderBy('CASE WHEN m.date IS NULL THEN 1 ELSE 0 END', 'ASC')
+            ->addOrderBy('m.date', 'DESC')
+            ->addOrderBy('m.createdAt', 'DESC')
+            ->addOrderBy('m.id', 'DESC')
+            ->setFirstResult(max(0, $offset))
+            ->setMaxResults(max(1, $limit))
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    public function countMatching(MessageListFilter $filter): int
+    {
+        $count = $this->createFilteredQueryBuilder($filter)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count;
+    }
+
+    public function countUnreadInInbox(?Account $account = null): int
+    {
+        return $this->countMatching(new MessageListFilter(
+            account: $account,
+            inboxOnly: true,
+            unreadOnly: true,
+        ));
+    }
+
+    /**
      * @return array<string, int> unread count keyed by folder UUID
      */
     public function countUnreadByFolderForAccount(Account $account): array
@@ -77,5 +118,37 @@ final class MessageRepository extends ServiceEntityRepository
         }
 
         return $counts;
+    }
+
+    private function createFilteredQueryBuilder(MessageListFilter $filter): QueryBuilder
+    {
+        $queryBuilder = $this->createQueryBuilder('m')
+            ->join('m.account', 'a')
+            ->join('m.folder', 'f');
+
+        if ($filter->inboxOnly) {
+            $queryBuilder
+                ->andWhere('f.role = :inboxRole')
+                ->andWhere('f.active = true')
+                ->setParameter('inboxRole', SpecialFolderRole::Inbox->value);
+        }
+
+        if (null !== $filter->account) {
+            $queryBuilder
+                ->andWhere('m.account = :account')
+                ->setParameter('account', $filter->account);
+        }
+
+        if (null !== $filter->folder) {
+            $queryBuilder
+                ->andWhere('m.folder = :folder')
+                ->setParameter('folder', $filter->folder);
+        }
+
+        if ($filter->unreadOnly) {
+            $queryBuilder->andWhere('m.isRead = false');
+        }
+
+        return $queryBuilder;
     }
 }

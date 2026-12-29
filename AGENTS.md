@@ -92,7 +92,11 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   in `main`.
 - **Zwischenschritt (2026-12-28/29):** Darkmode für die bestehende UI
   (Systempräferenz + Umschalter, `localStorage`); freigegeben und in `main`.
-- **Nächster Block 10:** Unified Inbox + Nachrichtenliste.
+- **Block 10 (2026-12-29):** Unified Inbox als Startseite, Ordneransicht
+  `/folders/{id}`, Konto-/Ungelesen-Filter, Navigation mit Ungelesen-Zählern,
+  paginierte Nachrichtenliste mit Markern, `MessageListFilter`/Repository +
+  Indizes-Migration; Tests; freigegeben und in `main`.
+- **Nächster Block 11:** Nachrichtendetail + Anhänge.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

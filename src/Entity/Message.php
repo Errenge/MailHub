@@ -14,6 +14,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\UniqueConstraint(name: 'uniq_message_folder_uid', columns: ['folder_id', 'uid'])]
 #[ORM\Index(name: 'idx_message_account_date', columns: ['account_id', 'date'])]
 #[ORM\Index(name: 'idx_message_folder_read', columns: ['folder_id', 'is_read'])]
+#[ORM\Index(name: 'idx_message_folder_date', columns: ['folder_id', 'date'])]
 class Message
 {
     #[ORM\Id]

@@ -198,3 +198,15 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   Prüfungen).
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 10 (Unified Inbox + Nachrichtenliste) laut Plan.
+
+## 2026-12-29 – Freigabe Block 10
+
+- **Entscheidung:** Block 10 (Unified Inbox + Nachrichtenliste: Inbox-Semantik,
+  Ordneransicht `/folders/{id}`, Konto-/Ungelesen-Filter, Sidebar mit
+  Ungelesen-Zählern, paginierte Liste mit Markern, `MessageListFilter`/
+  Repository und Indizes-Migration) wurde vom Betreiber freigegeben und in `main`
+  übernommen.
+- **Kontext/Grund:** Review ohne offene Blocker; Tests auf dem Server grün
+  (233 Tests, 1417 Prüfungen).
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 11 (Nachrichtendetail + Anhänge) laut Plan.

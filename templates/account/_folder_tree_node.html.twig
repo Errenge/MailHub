@@ -2,12 +2,16 @@
     Recursive folder tree node.
     Variables:
       node (FolderTreeNode, required)
+      current_folder_id (string|null, optional) to highlight the active folder
 #}
+{% set folderId = node.folder.id.toRfc4122() %}
+{% set isActive = current_folder_id is defined and current_folder_id == folderId %}
 <li>
     <a
-        href="{{ path('app_home', {folder: node.folder.id.toRfc4122()}) }}"
-        class="flex items-center justify-between gap-3 rounded px-2 py-1 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
+        href="{{ path('app_folder_show', {id: folderId}) }}"
+        class="flex items-center justify-between gap-3 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:focus:ring-sky-400 {{ isActive ? 'bg-slate-100 font-semibold text-sky-800 dark:bg-slate-800 dark:text-sky-300' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800' }}"
         title="{{ node.folder.name }}"
+        {% if isActive %}aria-current="page"{% endif %}
     >
         <span class="truncate">
             {{ node.roleLabelKey ? node.roleLabelKey|trans : node.displayName }}
@@ -21,7 +25,7 @@
     {% if node.children is not empty %}
         <ul class="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-700" role="list">
             {% for child in node.children %}
-                {% include 'account/_folder_tree_node.html.twig' with {node: child} only %}
+                {% include 'account/_folder_tree_node.html.twig' with {node: child, current_folder_id: current_folder_id|default(null)} only %}
             {% endfor %}
         </ul>
     {% endif %}

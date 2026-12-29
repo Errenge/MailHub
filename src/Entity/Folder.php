@@ -13,6 +13,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: FolderRepository::class)]
 #[ORM\Table(name: 'folder')]
 #[ORM\UniqueConstraint(name: 'uniq_folder_account_name', columns: ['account_id', 'name'])]
+#[ORM\Index(name: 'idx_folder_role_active', columns: ['role', 'active'])]
 class Folder
 {
     #[ORM\Id]

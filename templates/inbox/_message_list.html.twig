@@ -1,0 +1,76 @@
+{#
+    Paginated message list with unread filter and empty state.
+    Variables:
+      messages (list<Message>, required)
+      page (int, required)
+      total_pages (int, required)
+      total_messages (int, required)
+      unread_only (bool, required)
+      route_name (string, required)
+      route_params (array, required)
+      filter_toggle_url (string, required)
+      empty_state (array{title: string, description: string, action_label?: string, action_url?: string}, required)
+#}
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+    <p class="text-sm text-slate-600 dark:text-slate-400">{{ 'inbox.message_count'|trans({'%count%': total_messages}) }}</p>
+    <a
+        href="{{ filter_toggle_url }}"
+        class="rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-600 dark:focus:ring-sky-400 {{ unread_only ? 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800' }}"
+        {% if unread_only %}aria-pressed="true"{% endif %}
+    >
+        {{ unread_only ? 'inbox.show_all'|trans : 'inbox.only_unread'|trans }}
+    </a>
+</div>
+
+{% if messages is empty %}
+    <div class="mt-4">
+        {% include '_empty_state.html.twig' with empty_state only %}
+    </div>
+{% else %}
+    <ul class="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900" role="list">
+        {% for message in messages %}
+            {% set sender = message.fromAddresses|first %}
+            {% set senderName = sender is not null ? (sender.name is defined and sender.name is not empty ? sender.name : (sender.email is defined ? sender.email : '')) : '' %}
+            {% set displayDate = message.date ?? message.createdAt %}
+            <li class="p-4 {{ message.isRead ? '' : 'bg-sky-50/60 dark:bg-sky-950/40' }}">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        {% if not message.isRead %}
+                            <span class="inline-block h-2 w-2 shrink-0 rounded-full bg-sky-600 dark:bg-sky-400" aria-hidden="true"></span>
+                            <span class="sr-only">{{ 'inbox.unread'|trans }}</span>
+                        {% endif %}
+                        <span class="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                            {{ senderName ?: ('inbox.unknown_sender'|trans) }}
+                        </span>
+                        {% if message.hasAttachments %}
+                            <span class="inline-flex items-center text-slate-500 dark:text-slate-400">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                                </svg>
+                                <span class="sr-only">{{ 'inbox.has_attachment'|trans }}</span>
+                            </span>
+                        {% endif %}
+                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {{ message.account.name }}
+                        </span>
+                    </div>
+                    <time datetime="{{ displayDate|date('c') }}" class="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                        {{ displayDate|date('d.m.Y H:i') }}
+                    </time>
+                </div>
+                <p class="mt-1 text-sm {{ message.isRead ? 'font-medium text-slate-800 dark:text-slate-200' : 'font-semibold text-slate-900 dark:text-slate-100' }}">
+                    {{ message.subject ?: ('inbox.no_subject'|trans) }}
+                </p>
+                {% if message.snippet %}
+                    <p class="mt-0.5 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{{ message.snippet }}</p>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% include '_pagination.html.twig' with {
+        page: page,
+        total_pages: total_pages,
+        route: route_name,
+        route_params: route_params,
+    } only %}
+{% endif %}

@@ -49,10 +49,11 @@
                     <nav aria-label="{{ 'nav.main'|trans }}" class="order-3 w-full sm:order-none sm:w-auto">
                         <ul class="flex flex-wrap items-center gap-1 text-sm font-medium">
                             <li>
+                                {% set inboxRoute = currentRoute in ['app_home', 'app_folder_show'] %}
                                 <a
                                     href="{{ path('app_home') }}"
-                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus:ring-sky-400 {{ currentRoute == 'app_home' ? 'bg-slate-100 text-sky-800 dark:bg-slate-800 dark:text-sky-300' : '' }}"
-                                    {% if currentRoute == 'app_home' %}aria-current="page"{% endif %}
+                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus:ring-sky-400 {{ inboxRoute ? 'bg-slate-100 text-sky-800 dark:bg-slate-800 dark:text-sky-300' : '' }}"
+                                    {% if inboxRoute %}aria-current="page"{% endif %}
                                 >
                                     {{ 'nav.inbox'|trans }}
                                 </a>

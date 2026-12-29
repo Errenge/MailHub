@@ -156,6 +156,24 @@ merkt es lokal (`localStorage`-Key `mailhub.theme`). Ein kleines Inline-Script i
 wird für Formularelemente/Scrollbars mitgeschaltet. Alle Templates, Partials und
 das Formular-Theme enthalten Dark-Varianten.
 
+**Umsetzung Unified Inbox (Block 10):** Die Startseite `/` zeigt Nachrichten aus
+aktiven Ordnern mit Spezialrolle `inbox` aller Konten, undatiert zuletzt sortiert
+(`CASE WHEN date IS NULL`, danach `date DESC`, `created_at DESC`, `id DESC`;
+25 pro Seite). Sent/Drafts/Trash/Spam/
+Archive/Other und inaktive Ordner sind ausgeschlossen; Gmail-„All Mail“/Labels
+werden nicht als zusätzliche Inbox gewertet (Details in Block 19). Die
+Ordneransicht `/folders/{id}` zeigt die Nachrichten eines Ordners. Filter:
+`unread=1` (nur ungelesen) in beiden Ansichten, `account=<uuid>` auf der Unified
+Inbox; die Navigation enthält Unified Inbox, Konten-Filter und Ordnerbäume mit
+Ungelesen-Zählern aus der DB. Abfragen laufen über `MessageListFilter` +
+`MessageRepository::findPage/countMatching` (Fetch-Join auf Konto/Ordner); die
+Migration ergänzt Indizes auf `folder(role, active)`, `message(folder_id, date)`
+sowie Ausdrucks-Indizes passend zur Sortierung (`CASE`-Null-Prüfung, `date`,
+`created_at`, `id`, inkl. Partial-Index für ungelesene Nachrichten). Die Liste
+zeigt Absender, Betreff, Snippet, Datum,
+Konto-Kennzeichnung sowie Ungelesen-/Anhang-Marker mit Pagination und leeren
+Zuständen; die Detailansicht folgt in Block 11.
+
 **Umsetzung Konten- & Ordnerverwaltung (Block 9):** Routen `/accounts` (Liste),
 `/accounts/new`, `/accounts/{id}/edit` (Symfony Form `AccountFormType` mit
 `AccountFormData`-Validierung, CSRF, deutschen Fehlermeldungen über
@@ -170,7 +188,7 @@ Konto-Entfernen löscht lokale DB-Daten per Cascade und räumt Anhangsdateien
 unterhalb von `var/attachments/` sicher auf (`storagePath` relativ, kein
 Pfad-Ausbruch). Der Ordnerbaum wird pro Konto aus der lokalen DB gebaut
 (`FolderTreeBuilder`, aktive Ordner, Spezialrollen, Ungelesen-Zähler) und
-verlinkt auf `/?folder=<uuid>` (Filter folgt in Block 10).
+verlinkt auf `/folders/{id}` (Ordneransicht aus Block 10).
 
 **Umsetzung Sync (Block 6):** `ImapEngineMailboxSession` kapselt UID-/Header-/Flag-
 Abrufe und Ordnerstatus (UIDVALIDITY/UIDNEXT/HIGHESTMODSEQ) je Verbindung.

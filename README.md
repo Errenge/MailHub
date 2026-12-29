@@ -131,7 +131,8 @@ Alternativ per Kommandozeile im Container:
 - Block 8 abgeschlossen: UI-Shell mit Basis-Layout, Navigation, Flash-Meldungen, wiederverwendbaren Partials und i18n-Dateien.
 - Block 9 abgeschlossen: Konten- & Ordnerverwaltung im UI (Anlegen/Bearbeiten mit Validierung, Verbindungstest mit Rate-Limit, „Sync jetzt“, Entfernen mit Bestätigung und Dateiaufräumen, Ordnerbaum mit Ungelesen-Zählern).
 - Zwischenschritt abgeschlossen: Darkmode für die bestehende UI (Systempräferenz + Umschalter im Header/Login, gespeichert in `localStorage`).
-- Nächster Schritt: Block 10 – Unified Inbox + Nachrichtenliste.
+- Block 10 abgeschlossen: Unified Inbox als Startseite, Ordneransicht, Konto-/Ungelesen-Filter, Ordner-/Konto-Navigation mit Ungelesen-Zählern, paginierte Nachrichtenliste mit Markern und Indizes.
+- Nächster Schritt: Block 11 – Nachrichtendetail + Anhänge.
 
 ## Anmeldung
 

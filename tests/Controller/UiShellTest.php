@@ -78,7 +78,7 @@ final class UiShellTest extends WebTestCase
             'nav.accounts' => 'Konten',
             'nav.search' => 'Suche',
             'nav.coming_soon' => 'Folgt in einem späteren Schritt',
-            'home.title' => 'Deine Postfächer an einem Ort',
+            'inbox.title' => 'Posteingang',
             'login.title' => 'Anmelden',
             'login.email' => 'E-Mail-Adresse',
             'login.password' => 'Passwort',

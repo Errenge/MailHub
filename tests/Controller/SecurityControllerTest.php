@@ -52,7 +52,7 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Deine Postfächer an einem Ort');
+        self::assertSelectorTextContains('h1', 'Posteingang');
         self::assertSelectorTextContains('body', 'admin@example.com');
 
         $client->request('GET', '/login');
@@ -68,7 +68,7 @@ final class SecurityControllerTest extends WebTestCase
 
         $client->request('GET', '/');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Deine Postfächer an einem Ort');
+        self::assertSelectorTextContains('h1', 'Posteingang');
     }
 
     public function testSessionIdIsRegeneratedOnLogin(): void
@@ -174,7 +174,7 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(405);
         $client->request('GET', '/');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Deine Postfächer an einem Ort');
+        self::assertSelectorTextContains('h1', 'Posteingang');
     }
 
     public function testLogoutWithPostAndCsrf(): void
@@ -206,7 +206,7 @@ final class SecurityControllerTest extends WebTestCase
 
         $client->request('GET', '/');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Deine Postfächer an einem Ort');
+        self::assertSelectorTextContains('h1', 'Posteingang');
     }
 
     public function testLoginIsThrottledAfterFiveFailedAttempts(): void

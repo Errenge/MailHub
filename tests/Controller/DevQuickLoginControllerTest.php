@@ -33,7 +33,7 @@ final class DevQuickLoginControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $crawler = $client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Deine Postfächer an einem Ort');
+        self::assertSelectorTextContains('h1', 'Posteingang');
         self::assertStringContainsString('Du bist als Dev-Admin angemeldet.', (string) $crawler->filter('[role="status"]')->text());
 
         $userRepository = self::getContainer()->get(UserRepository::class);

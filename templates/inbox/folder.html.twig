@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ folder_label }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <aside class="lg:w-64 lg:flex-none">
+            <div class="lg:sticky lg:top-4">
+                {% include 'inbox/_mailbox_nav.html.twig' with {
+                    navigation: navigation,
+                    current_route: app.request.attributes.get('_route') ?? 'app_folder_show',
+                    selected_account_id: selected_account_id,
+                    current_folder_id: current_folder_id,
+                } only %}
+            </div>
+        </aside>
+
+        <section class="min-w-0 flex-1" aria-labelledby="folder-heading">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 id="folder-heading" class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
+                        {{ folder_label }}
+                    </h1>
+                    <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">
+                        {{ 'inbox.folder_account'|trans({'%account%': account.name}) }}
+                    </p>
+                </div>
+                <a
+                    href="{{ path('app_home') }}"
+                    class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
+                >
+                    {{ 'inbox.back_to_inbox'|trans }}
+                </a>
+            </div>
+
+            {% include 'inbox/_message_list.html.twig' with {
+                messages: messages,
+                page: page,
+                total_pages: total_pages,
+                total_messages: total_messages,
+                unread_only: unread_only,
+                route_name: route_name,
+                route_params: route_params,
+                filter_toggle_url: filter_toggle_url,
+                empty_state: empty_state,
+            } only %}
+        </section>
+    </div>
+{% endblock %}

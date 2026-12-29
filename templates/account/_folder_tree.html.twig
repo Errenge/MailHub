@@ -2,13 +2,15 @@
     Folder tree for one account.
     Variables:
       nodes (list<FolderTreeNode>, required)
+      current_folder_id (string|null, optional) to highlight the active folder
 #}
+{% set activeFolderId = current_folder_id|default(null) %}
 {% if nodes is empty %}
     <p class="text-sm text-slate-500 dark:text-slate-400">{{ 'account.folders.empty'|trans }}</p>
 {% else %}
     <ul class="space-y-1 text-sm" role="list">
         {% for node in nodes %}
-            {% include 'account/_folder_tree_node.html.twig' with {node: node} only %}
+            {% include 'account/_folder_tree_node.html.twig' with {node: node, current_folder_id: activeFolderId} only %}
         {% endfor %}
     </ul>
 {% endif %}

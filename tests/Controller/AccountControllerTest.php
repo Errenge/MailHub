@@ -80,8 +80,8 @@ final class AccountControllerTest extends WebTestCase
         self::assertStringContainsString('Arbeit', $foldersText);
         self::assertStringContainsString('2', $foldersText);
         self::assertStringNotContainsString('Versteckt', $foldersText);
-        self::assertCount(1, $crawler->filter('a[href="/?folder='.$inbox->getId()->toRfc4122().'"]'));
-        self::assertCount(1, $crawler->filter('a[href="/?folder='.$work->getId()->toRfc4122().'"]'));
+        self::assertCount(1, $crawler->filter('a[href="/folders/'.$inbox->getId()->toRfc4122().'"]'));
+        self::assertCount(1, $crawler->filter('a[href="/folders/'.$work->getId()->toRfc4122().'"]'));
 
         $body = (string) $client->getResponse()->getContent();
         self::assertStringNotContainsString('super-secret-password', $body);
