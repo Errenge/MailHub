@@ -8,9 +8,9 @@ use App\Entity\Account;
 use App\Enum\AuthType;
 use App\Form\AccountFormData;
 use App\Repository\AttachmentRepository;
+use App\Service\Attachment\AttachmentStorage;
 use App\Service\Crypto\EncryptionService;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class AccountService
 {
@@ -18,8 +18,7 @@ final readonly class AccountService
         private EntityManagerInterface $entityManager,
         private EncryptionService $encryption,
         private AttachmentRepository $attachments,
-        #[Autowire('%kernel.project_dir%/var/attachments')]
-        private string $attachmentsDirectory,
+        private AttachmentStorage $attachmentStorage,
     ) {
     }
 
@@ -80,39 +79,7 @@ final readonly class AccountService
         $this->entityManager->flush();
 
         foreach ($storagePaths as $storagePath) {
-            $this->deleteAttachmentFile($storagePath);
-        }
-    }
-
-    private function deleteAttachmentFile(string $storagePath): void
-    {
-        $relativePath = str_replace('\\', '/', $storagePath);
-
-        if ('' === $relativePath
-            || str_contains($relativePath, "\0")
-            || str_starts_with($relativePath, '/')
-            || 1 === preg_match('#(^|/)\.\.(/|$)#', $relativePath)
-        ) {
-            return;
-        }
-
-        $baseDirectory = rtrim($this->attachmentsDirectory, '/\\');
-        $fullPath = $baseDirectory.\DIRECTORY_SEPARATOR.str_replace('/', \DIRECTORY_SEPARATOR, $relativePath);
-        $realBase = realpath($baseDirectory);
-        $realDirectory = realpath(\dirname($fullPath));
-
-        if (false === $realBase || false === $realDirectory) {
-            return;
-        }
-
-        $basePrefix = rtrim($realBase, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR;
-
-        if (!str_starts_with($realDirectory.\DIRECTORY_SEPARATOR, $basePrefix)) {
-            return;
-        }
-
-        if (is_file($fullPath)) {
-            @unlink($fullPath);
+            $this->attachmentStorage->delete($storagePath);
         }
     }
 }

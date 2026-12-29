@@ -196,6 +196,49 @@ final class ImapEngineMailboxSession implements MailboxSessionInterface
         return $result;
     }
 
+    public function fetchMessage(string $path, int $uid): RemoteMessage
+    {
+        $folder = $this->folder($path);
+
+        try {
+            $messages = $this->queryFactory->create($folder, [$uid])
+                ->withHeaders()
+                ->withBody()
+                ->leaveUnread()
+                ->get();
+        } catch (EngineException $exception) {
+            throw new ImapOperationException('Could not fetch IMAP message.', 'IMAP_MESSAGE_FETCH_FAILED', $exception);
+        }
+
+        $message = $messages->first();
+
+        if (null === $message) {
+            throw new ImapOperationException('IMAP message not found.', 'IMAP_MESSAGE_NOT_FOUND');
+        }
+
+        try {
+            $attachments = [];
+
+            foreach ($message->attachments() as $attachment) {
+                $attachments[] = new RemoteAttachment(
+                    fileName: $attachment->filename(),
+                    mimeType: $attachment->contentType(),
+                    contentId: $attachment->contentId(),
+                    inline: 'inline' === strtolower((string) $attachment->contentDisposition()),
+                    contents: $attachment->contents(),
+                );
+            }
+
+            return new RemoteMessage(
+                text: $message->text(),
+                html: $message->html(),
+                attachments: $attachments,
+            );
+        } catch (\Throwable $exception) {
+            throw new ImapOperationException('Could not parse IMAP message.', 'IMAP_MESSAGE_PARSE_FAILED', $exception);
+        }
+    }
+
     public function close(): void
     {
         $this->mailbox->disconnect();

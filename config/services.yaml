@@ -42,5 +42,10 @@ services:
         arguments:
             $syncIntervalSeconds: '%env(int:SYNC_INTERVAL_SECONDS)%'
 
+    App\Service\Attachment\AttachmentCacheCleaner:
+        arguments:
+            $maxBytes: '%env(int:ATTACHMENT_CACHE_MAX_BYTES)%'
+            $retentionDays: '%env(int:ATTACHMENT_RETENTION_DAYS)%'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

@@ -90,6 +90,7 @@ Alternativ per Kommandozeile im Container:
 - `docker compose exec -T php php bin/console app:sync:account <uuid>` – synchronisiert Ordner und Nachrichten-Header eines Kontos sofort (synchron).
 - `docker compose exec -T php php bin/console app:sync:run` – synchronisiert alle Konten nacheinander.
 - Neue Migrationen immer mit `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction` einspielen; `composer test` migriert die Test-Datenbank automatisch.
+- Nachrichteninhalt/Anhänge werden beim Öffnen einer Nachricht einmalig per IMAP geladen und lokal gecacht; Anhänge liegen unter `var/attachments/`. Aufräumen: `docker compose exec -T php php bin/console app:cache:cleanup` (entfernt verwaiste Dateien und alte/überzählige Cache-Inhalte; Grenzen über `ATTACHMENT_CACHE_MAX_BYTES` und `ATTACHMENT_RETENTION_DAYS` in `.env` konfigurierbar).
 
 ### Hintergrund-Sync
 
@@ -132,7 +133,8 @@ Alternativ per Kommandozeile im Container:
 - Block 9 abgeschlossen: Konten- & Ordnerverwaltung im UI (Anlegen/Bearbeiten mit Validierung, Verbindungstest mit Rate-Limit, „Sync jetzt“, Entfernen mit Bestätigung und Dateiaufräumen, Ordnerbaum mit Ungelesen-Zählern).
 - Zwischenschritt abgeschlossen: Darkmode für die bestehende UI (Systempräferenz + Umschalter im Header/Login, gespeichert in `localStorage`).
 - Block 10 abgeschlossen: Unified Inbox als Startseite, Ordneransicht, Konto-/Ungelesen-Filter, Ordner-/Konto-Navigation mit Ungelesen-Zählern, paginierte Nachrichtenliste mit Markern und Indizes.
-- Nächster Schritt: Block 11 – Nachrichtendetail + Anhänge.
+- Block 11 abgeschlossen: Nachrichtendetail mit sicherem HTML-Sanitizer, Lazy-Load von Body/Anhängen per IMAP, geschütztem Anhang-Download, Aufräumlogik, Cache-Cleanup-Command und Dev-Demo-Datensatz (`app:demo:seed`).
+- Nächster Schritt: Block 12 – Suche.
 
 ## Anmeldung
 
@@ -141,3 +143,10 @@ Alternativ per Kommandozeile im Container:
 - Danach ist die App unter <http://127.0.0.1:8081> nur nach Login unter `/login` erreichbar; `/health` und Assets bleiben öffentlich. Abmelden per POST-Formular mit CSRF-Token.
 - Login-Throttling: nach 5 Fehlversuchen innerhalb einer Minute wird der Login kurzzeitig gesperrt.
 - **Nur lokale Entwicklung (`APP_ENV=dev`/`test`):** Auf der Login-Seite gibt es einen Button „Als Dev-Admin anmelden“. Er legt bei Bedarf das lokale Konto `dev@mailhub.local` an und meldet direkt an; in Prod ist der Button ausgeblendet und die Route `/dev/quick-login` liefert 404.
+
+## Demo-Daten (nur dev/test)
+
+Für Browser-Tests gibt es `app:demo:seed` (nur `APP_ENV=dev`/`test`, in Prod abgelehnt):
+
+- `docker compose exec -T php php bin/console app:demo:seed` legt bzw. ersetzt die Demo-Konten `demo.gmx@mailhub.test`, `demo.firma@mailhub.test` und `demo.fehler@mailhub.test` mit Ordnern, 11 Nachrichten (gelesen/ungelesen, mit/ohne Anhang), gecachten Bodies und zwei Demo-Anhängen an. Echte Konten bleiben unberührt; die Demo-Konten nutzen `.invalid`-Hosts und Dummy-Zugangsdaten, damit keine echten Mailserver kontaktiert werden.
+- Danach auf `/login` den Button „Als Dev-Admin anmelden“ nutzen; Startseite `/` zeigt die Unified Inbox, `/accounts` die Kontenverwaltung.

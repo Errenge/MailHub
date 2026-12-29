@@ -21,6 +21,7 @@ use App\Service\Imap\RemoteAddress;
 use App\Service\Imap\RemoteFolder;
 use App\Service\Imap\RemoteFolderStatus;
 use App\Service\Imap\RemoteMessageHeader;
+use App\Service\Mail\MessageCleanupService;
 use App\Service\Sync\AccountSyncLock;
 use App\Service\Sync\AccountSyncRunner;
 use App\Service\Sync\SyncService;
@@ -41,6 +42,7 @@ final class SyncCommandsTest extends KernelTestCase
     private EncryptionService $encryption;
     private Connection $connection;
     private AccountSyncLock $lockService;
+    private MessageCleanupService $messageCleanup;
 
     protected function setUp(): void
     {
@@ -53,6 +55,7 @@ final class SyncCommandsTest extends KernelTestCase
         $this->encryption = $container->get(EncryptionService::class);
         $this->connection = $container->get(Connection::class);
         $this->lockService = $container->get(AccountSyncLock::class);
+        $this->messageCleanup = $container->get(MessageCleanupService::class);
         $this->cleanupDatabase();
     }
 
@@ -180,7 +183,7 @@ final class SyncCommandsTest extends KernelTestCase
 
     private function createRunner(MailboxClientInterface $client): AccountSyncRunner
     {
-        $syncService = new SyncService($client, $this->entityManager, $this->folders, $this->messages);
+        $syncService = new SyncService($client, $this->entityManager, $this->folders, $this->messages, $this->messageCleanup);
 
         return new AccountSyncRunner($syncService, $this->lockService);
     }

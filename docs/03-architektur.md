@@ -156,6 +156,26 @@ merkt es lokal (`localStorage`-Key `mailhub.theme`). Ein kleines Inline-Script i
 wird für Formularelemente/Scrollbars mitgeschaltet. Alle Templates, Partials und
 das Formular-Theme enthalten Dark-Varianten.
 
+**Umsetzung Nachrichtendetail & Anhänge (Block 11):** `/messages/{id}` zeigt
+Header, Text- und HTML-Body sowie Anhänge; fehlende Inhalte werden einmalig per
+IMAP geladen (`MailboxSessionInterface::fetchMessage` → `RemoteMessage`/
+`RemoteAttachment`) und in `message.body_text`/`body_html`/`body_fetched_at`
+gecacht (Migration). HTML wird über `MessageHtmlSanitizer` (Symfony
+HtmlSanitizer, explizite Allowlist, `defaultAction: block`, `script`/`style`/
+`iframe`/`object`/`embed`/`form`/`img`/SVG u. a. gedroppt, Link-Schemes nur
+`http`/`https`/`mailto`, `rel="noopener noreferrer nofollow"`,
+`target="_blank"`, keine Remote-Medien/Event-Handler) bereinigt gespeichert und
+gerendert. Anhangsdateien liegen mit Zufallsnamen unter `var/attachments/`
+(`AttachmentStorage`, relative Pfade, kein Pfad-Ausbruch); Download über
+`/attachments/{id}` (Login) streamt mit `Content-Disposition: attachment`
+(RFC 5987 via `HeaderUtils`, bereinigter Dateiname), sicherem Content-Type
+(HTML/SVG/XML/Script → `application/octet-stream`), `X-Content-Type-Options:
+nosniff` und `Cache-Control: private, no-store`. Beim Entfernen von Nachrichten
+(Sync: verschwunden/UIDVALIDITY/Account) werden DB-Zeilen kaskadiert und Dateien
+gelöscht (`MessageCleanupService`). `app:cache:cleanup` entfernt verwaiste
+Dateien und räumt alte/überzählige Cache-Inhalte auf (`ATTACHMENT_CACHE_MAX_BYTES`
+Standard 500 MB, `ATTACHMENT_RETENTION_DAYS` Standard 30 Tage, 0 = aus).
+
 **Umsetzung Unified Inbox (Block 10):** Die Startseite `/` zeigt Nachrichten aus
 aktiven Ordnern mit Spezialrolle `inbox` aller Konten, undatiert zuletzt sortiert
 (`CASE WHEN date IS NULL`, danach `date DESC`, `created_at DESC`, `id DESC`;

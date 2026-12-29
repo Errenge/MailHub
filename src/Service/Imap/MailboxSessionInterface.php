@@ -45,5 +45,12 @@ interface MailboxSessionInterface
      */
     public function fetchFlags(string $path, array $uids): array;
 
+    /**
+     * Fetches the full MIME body and attachments of one message.
+     *
+     * @throws ImapException
+     */
+    public function fetchMessage(string $path, int $uid): RemoteMessage;
+
     public function close(): void;
 }

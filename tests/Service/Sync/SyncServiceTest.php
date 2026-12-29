@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace App\Tests\Service\Sync;
 
 use App\Entity\Account;
+use App\Entity\Attachment;
 use App\Enum\AccountStatus;
 use App\Enum\MailProvider;
 use App\Enum\SpecialFolderRole;
 use App\Enum\TlsMode;
+use App\Repository\AttachmentRepository;
 use App\Repository\FolderRepository;
 use App\Repository\MessageRepository;
+use App\Service\Attachment\AttachmentStorage;
 use App\Service\Crypto\EncryptionService;
 use App\Service\Imap\Exception\ImapConnectionException;
 use App\Service\Imap\RemoteAddress;
 use App\Service\Imap\RemoteFolder;
 use App\Service\Imap\RemoteFolderStatus;
 use App\Service\Imap\RemoteMessageHeader;
+use App\Service\Mail\MessageCleanupService;
 use App\Service\Sync\SyncService;
 use App\Tests\Support\FakeMailboxClient;
 use App\Tests\Support\FakeMailboxSession;
@@ -31,6 +35,9 @@ final class SyncServiceTest extends KernelTestCase
     private MessageRepository $messages;
     private EncryptionService $encryption;
     private Connection $connection;
+    private MessageCleanupService $messageCleanup;
+    private AttachmentStorage $attachmentStorage;
+    private AttachmentRepository $attachments;
     private Account $account;
 
     protected function setUp(): void
@@ -42,12 +49,19 @@ final class SyncServiceTest extends KernelTestCase
         $this->messages = $container->get(MessageRepository::class);
         $this->encryption = $container->get(EncryptionService::class);
         $this->connection = $container->get(Connection::class);
+        $this->messageCleanup = $container->get(MessageCleanupService::class);
+        $this->attachmentStorage = $container->get(AttachmentStorage::class);
+        $this->attachments = $container->get(AttachmentRepository::class);
         $this->cleanupDatabase();
         $this->account = $this->createPersistedAccount();
     }
 
     protected function tearDown(): void
     {
+        foreach ($this->attachments->findAllStoragePaths() as $storagePath) {
+            $this->attachmentStorage->delete($storagePath);
+        }
+
         $this->cleanupDatabase();
         $this->entityManager->close();
         parent::tearDown();
@@ -146,6 +160,55 @@ final class SyncServiceTest extends KernelTestCase
 
         $messages = $this->messages->findByFolderIndexedByUid($folder);
         self::assertSame([2], array_keys($messages));
+    }
+
+    public function testRemovesAttachmentFilesWhenMessageVanishes(): void
+    {
+        $session = new FakeMailboxSession();
+        $session->addFolder(new RemoteFolder('INBOX', 'INBOX', '/', []), new RemoteFolderStatus(100, 3));
+        $session->setMessage('INBOX', $this->header(1, 'One'));
+        $session->setMessage('INBOX', $this->header(2, 'Two'));
+        $sync = $this->createSyncService($session);
+        $sync->syncAccount($this->account);
+        $folder = $this->folders->findOneByAccountAndName($this->account, 'INBOX');
+        self::assertNotNull($folder);
+        $message = $this->messages->findByFolderIndexedByUid($folder)[1] ?? null;
+        self::assertNotNull($message);
+        $storagePath = $this->attachmentStorage->store('vanish-data');
+        $attachment = new Attachment($message, 'vanish.txt', 'text/plain', 11);
+        $attachment->setStoragePath($storagePath);
+        $this->entityManager->persist($attachment);
+        $this->entityManager->flush();
+
+        $session->removeMessage('INBOX', 1);
+        $sync->syncAccount($this->account);
+
+        self::assertNull($this->attachmentStorage->resolveExistingPath($storagePath));
+        self::assertSame([], $this->attachments->findAllStoragePaths());
+    }
+
+    public function testRemovesAttachmentFilesOnUidValidityChange(): void
+    {
+        $session = new FakeMailboxSession();
+        $session->addFolder(new RemoteFolder('INBOX', 'INBOX', '/', []), new RemoteFolderStatus(100, 3));
+        $session->setMessage('INBOX', $this->header(1, 'Old'));
+        $sync = $this->createSyncService($session);
+        $sync->syncAccount($this->account);
+        $folder = $this->folders->findOneByAccountAndName($this->account, 'INBOX');
+        self::assertNotNull($folder);
+        $message = $this->messages->findByFolderIndexedByUid($folder)[1] ?? null;
+        self::assertNotNull($message);
+        $storagePath = $this->attachmentStorage->store('uidvalidity-data');
+        $attachment = new Attachment($message, 'uidvalidity.txt', 'text/plain', 16);
+        $attachment->setStoragePath($storagePath);
+        $this->entityManager->persist($attachment);
+        $this->entityManager->flush();
+
+        $session->statuses['INBOX'] = new RemoteFolderStatus(200, 3);
+        $sync->syncAccount($this->account);
+
+        self::assertNull($this->attachmentStorage->resolveExistingPath($storagePath));
+        self::assertSame([], $this->attachments->findAllStoragePaths());
     }
 
     public function testUidValidityChangeRebuildsFolderEvenWithSameUid(): void
@@ -266,7 +329,7 @@ final class SyncServiceTest extends KernelTestCase
     public function testFailedConnectionMarksAccountAsErrorAndRethrows(): void
     {
         $client = new FakeMailboxClient(exception: new ImapConnectionException('Could not connect to the IMAP server.', 'IMAP_CONNECTION_FAILED'));
-        $sync = new SyncService($client, $this->entityManager, $this->folders, $this->messages);
+        $sync = new SyncService($client, $this->entityManager, $this->folders, $this->messages, $this->messageCleanup);
 
         try {
             $sync->syncAccount($this->account);
@@ -309,6 +372,7 @@ final class SyncServiceTest extends KernelTestCase
             $this->entityManager,
             $this->folders,
             $this->messages,
+            $this->messageCleanup,
         );
     }
 

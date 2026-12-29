@@ -77,6 +77,15 @@ class Message
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $snippet = null;
 
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $bodyText = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $bodyHtml = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $bodyFetchedAt = null;
+
     #[ORM\Column]
     private bool $isRead = false;
 
@@ -234,6 +243,37 @@ class Message
     public function setSnippet(?string $snippet): void
     {
         $this->snippet = $snippet;
+        $this->touch();
+    }
+
+    public function getBodyText(): ?string
+    {
+        return $this->bodyText;
+    }
+
+    public function getBodyHtml(): ?string
+    {
+        return $this->bodyHtml;
+    }
+
+    public function getBodyFetchedAt(): ?\DateTimeImmutable
+    {
+        return $this->bodyFetchedAt;
+    }
+
+    public function setBodyContent(?string $bodyText, ?string $bodyHtml, ?\DateTimeImmutable $fetchedAt = null): void
+    {
+        $this->bodyText = $bodyText;
+        $this->bodyHtml = $bodyHtml;
+        $this->bodyFetchedAt = $fetchedAt ?? new \DateTimeImmutable();
+        $this->touch();
+    }
+
+    public function clearBodyContent(): void
+    {
+        $this->bodyText = null;
+        $this->bodyHtml = null;
+        $this->bodyFetchedAt = null;
         $this->touch();
     }
 

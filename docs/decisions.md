@@ -210,3 +210,36 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   (233 Tests, 1417 Prüfungen).
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 11 (Nachrichtendetail + Anhänge) laut Plan.
+
+## 2026-12-29 – Demo-Daten für jede Block-Vorschau
+
+- **Entscheidung:** Für jede zur Prüfung vorgelegte Version werden in der
+  Dev-Datenbank auf dem Server Demo-Konten, -Ordner, -Nachrichten inkl.
+  gecachter Bodies und Demo-Anhängen bereitgestellt. Dafür gibt es den
+  idempotenten Command `app:demo:seed` (nur `dev`/`test`); er ersetzt nur die
+  Demo-Konten mit `@mailhub.test` und lässt echte Konten unangetastet. Login
+  erfolgt weiter über den Dev-Schnellzugang auf `/login`.
+- **Kontext/Grund:** Der Betreiber möchte die App vor der Freigabe eines Blocks direkt
+  im Browser ausprobieren können, ohne Daten manuell anzulegen (Wunsch vom
+  2026-12-29).
+- **Alternativen:** Daten jedes Mal manuell über die UI anlegen (verworfen:
+  Hürde vor jedem Test); Doctrine-Fixtures-Paket einführen (verworfen:
+  zusätzliche Abhängigkeit, eigener Command reicht).
+- **Konsequenzen:** Demo-Daten existieren nur in `dev`/`test`, nie in Prod
+  (Command und Seeder lehnen andere Umgebungen ab); Demo-Konten nutzen
+  ungültige `.invalid`-Hosts und Dummy-Passwörter, damit keine echten Server
+  kontaktiert werden; vor jeder Block-Vorschau wird `app:demo:seed` auf dem
+  Server ausgeführt.
+
+## 2026-12-29 – Freigabe Block 11
+
+- **Entscheidung:** Block 11 (Nachrichtendetail + Anhänge: Lazy-Load von
+  Body/Anhängen, HTML-Sanitizer, Body-Cache-Migration, geschützter
+  Anhang-Download, Aufräumen/Cache-Limits, Dev-Demo-Datensatz) wurde vom Betreiber
+  freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review ohne offene Blocker; Tests auf dem Server grün
+  (264 Tests, 1752 Prüfungen); Demo-Daten für die Browser-Prüfung waren
+  eingerichtet.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 12 (Suche) laut Plan; Nachrichten-Aktionen
+  (gelesen/ungelesen, verschieben, löschen) folgen in Block 13/14.

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Service\Imap\Exception\ImapException;
 use App\Service\Imap\Exception\ImapOperationException;
 use App\Service\Imap\MailboxSessionInterface;
 use App\Service\Imap\RemoteFolder;
 use App\Service\Imap\RemoteFolderStatus;
+use App\Service\Imap\RemoteMessage;
 use App\Service\Imap\RemoteMessageHeader;
 
 final class FakeMailboxSession implements MailboxSessionInterface
@@ -23,6 +25,13 @@ final class FakeMailboxSession implements MailboxSessionInterface
 
     /** @var array<string, array<int, list<string>>> */
     public array $flags = [];
+
+    /** @var array<string, array<int, RemoteMessage>> */
+    public array $remoteMessages = [];
+
+    public int $fetchMessageCalls = 0;
+
+    public ?ImapException $fetchMessageFailure = null;
 
     public bool $closed = false;
 
@@ -111,6 +120,23 @@ final class FakeMailboxSession implements MailboxSessionInterface
         }
 
         return $result;
+    }
+
+    public function fetchMessage(string $path, int $uid): RemoteMessage
+    {
+        ++$this->fetchMessageCalls;
+
+        if (null !== $this->fetchMessageFailure) {
+            throw $this->fetchMessageFailure;
+        }
+
+        return $this->remoteMessages[$path][$uid]
+            ?? throw new ImapOperationException('IMAP message not found.', 'IMAP_MESSAGE_NOT_FOUND');
+    }
+
+    public function setRemoteMessage(string $path, int $uid, RemoteMessage $message): void
+    {
+        $this->remoteMessages[$path][$uid] = $message;
     }
 
     public function close(): void

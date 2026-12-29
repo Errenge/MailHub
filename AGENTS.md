@@ -96,7 +96,12 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   `/folders/{id}`, Konto-/Ungelesen-Filter, Navigation mit Ungelesen-Zählern,
   paginierte Nachrichtenliste mit Markern, `MessageListFilter`/Repository +
   Indizes-Migration; Tests; freigegeben und in `main`.
-- **Nächster Block 11:** Nachrichtendetail + Anhänge.
+- **Block 11 (2026-12-29):** Nachrichtendetail (`/messages/{id}`), Lazy-Load von
+  Body/Anhängen per IMAP, HTML-Sanitizer mit Allowlist, Body-Cache-Spalten,
+  Anhang-Download (`/attachments/{id}`) mit sicheren Headern, Datei-Aufräumen
+  bei Nachricht/UIDVALIDITY/Account, `app:cache:cleanup` mit Limits + Dev-Demo-
+  Datensatz (`app:demo:seed`, nur dev/test); Tests; freigegeben und in `main`.
+- **Nächster Block 12:** Suche.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.
@@ -118,4 +123,5 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   `powershell -NoProfile -ExecutionPolicy Bypass -File <lokales Sync-Skript> -Project MailHub`
   (überträgt Code ohne `vendor/`, `var/`, `.phpunit.cache/`, `assets/vendor/`; führt `composer install`, Migrationen und `tailwind:build` aus; gelöschte Dateien werden auf dem Server nicht automatisch entfernt).
 - Checks/Tests auf dem Server: im Server-Projektordner `docker compose exec -T php composer check`; Test-DB `mailhub_test` wird vom Init-Skript angelegt.
+- Demo-Daten für die Browser-Prüfung (nur `dev`/`test`): `docker compose exec -T php php bin/console app:demo:seed` auf dem Server ausführen (idempotent, ersetzt nur `@mailhub.test`-Konten; Details in README).
 - Keine Commits/Pushes/Branchwechsel ohne Freigabe des Users (unverändert).

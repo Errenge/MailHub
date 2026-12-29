@@ -11,6 +11,7 @@ use App\Enum\SpecialFolderRole;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Message>
@@ -20,6 +21,50 @@ final class MessageRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Message::class);
+    }
+
+    public function findOneById(string $id): ?Message
+    {
+        try {
+            $uuid = Uuid::fromString($id);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        return $this->find($uuid);
+    }
+
+    /**
+     * @return list<Message>
+     */
+    public function findWithBodyFetchedBefore(\DateTimeImmutable $cutoff): array
+    {
+        /** @var list<Message> $result */
+        $result = $this->createQueryBuilder('m')
+            ->where('m.bodyFetchedAt IS NOT NULL')
+            ->andWhere('m.bodyFetchedAt < :cutoff')
+            ->setParameter('cutoff', $cutoff)
+            ->orderBy('m.bodyFetchedAt', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
+     * @return list<Message>
+     */
+    public function findWithCachedBodyOrderedByOldestFetch(): array
+    {
+        /** @var list<Message> $result */
+        $result = $this->createQueryBuilder('m')
+            ->where('m.bodyFetchedAt IS NOT NULL')
+            ->orderBy('m.bodyFetchedAt', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
     }
 
     /**

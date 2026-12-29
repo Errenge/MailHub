@@ -1,0 +1,13 @@
+{#
+    Address list formatting for message headers.
+    Variables:
+      addresses (list<array{name: string, email: string}>, required)
+#}
+{% for address in addresses %}
+    {% set displayName = address.name is defined and address.name is not empty ? address.name : (address.email is defined ? address.email : '') %}
+    <span class="block sm:inline">
+        {{ displayName }}{% if address.name is defined and address.name is not empty and address.email is defined and address.email is not empty %} <span class="text-slate-500 dark:text-slate-400">&lt;{{ address.email }}&gt;</span>{% endif %}
+    </span>{% if not loop.last %}, {% endif %}
+{% else %}
+    <span class="text-slate-500 dark:text-slate-400">—</span>
+{% endfor %}

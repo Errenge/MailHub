@@ -140,6 +140,59 @@ final class ImapEngineMailboxSessionTest extends TestCase
         self::assertSame([201], $factory->calls[1]['uids']);
     }
 
+    public function testFetchMessageMapsTextHtmlAndAttachments(): void
+    {
+        $message = new FakeMessage(5, [], $this->rawMultipartMessage());
+        $folder = new FakeFolder('INBOX', [], [$message], '/');
+        $query = $this->createQueryStub([$message]);
+        $factory = new CallbackMessageQueryFactory(static fn (): MessageQueryInterface => $query);
+        $session = new ImapEngineMailboxSession(new FakeMailbox(folders: [$folder]), $factory);
+        $session->listFolders();
+
+        $remoteMessage = $session->fetchMessage('INBOX', 5);
+
+        self::assertSame('Plain text body.', $remoteMessage->text);
+        self::assertSame('<p>HTML <strong>body</strong>.</p>', $remoteMessage->html);
+        self::assertCount(1, $remoteMessage->attachments);
+        self::assertSame('file.pdf', $remoteMessage->attachments[0]->fileName);
+        self::assertSame('application/pdf', $remoteMessage->attachments[0]->mimeType);
+        self::assertFalse($remoteMessage->attachments[0]->inline);
+        self::assertSame('PDF-CONTENT', $remoteMessage->attachments[0]->contents);
+        self::assertSame([['path' => 'INBOX', 'uids' => [5]]], $factory->calls);
+    }
+
+    public function testFetchMessageMapsFetchFailureAndMissingMessage(): void
+    {
+        $folder = new FakeFolder('INBOX', [], [], '/');
+        $query = $this->createStub(MessageQueryInterface::class);
+        $query->method('withHeaders')->willReturn($query);
+        $query->method('withBody')->willReturn($query);
+        $query->method('leaveUnread')->willReturn($query);
+        $query->method('get')->willThrowException(new EngineException('FETCH failed'));
+        $factory = new CallbackMessageQueryFactory(static fn (): MessageQueryInterface => $query);
+        $session = new ImapEngineMailboxSession(new FakeMailbox(folders: [$folder]), $factory);
+        $session->listFolders();
+
+        try {
+            $session->fetchMessage('INBOX', 1);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_MESSAGE_FETCH_FAILED', $exception->getErrorCode());
+        }
+
+        $emptyQuery = $this->createQueryStub([]);
+        $emptyFactory = new CallbackMessageQueryFactory(static fn (): MessageQueryInterface => $emptyQuery);
+        $emptySession = new ImapEngineMailboxSession(new FakeMailbox(folders: [$folder]), $emptyFactory);
+        $emptySession->listFolders();
+
+        try {
+            $emptySession->fetchMessage('INBOX', 1);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_MESSAGE_NOT_FOUND', $exception->getErrorCode());
+        }
+    }
+
     public function testFetchHeadersMapsFetchFailure(): void
     {
         $folder = new FakeFolder('INBOX', [], [], '/');
@@ -287,6 +340,7 @@ final class ImapEngineMailboxSessionTest extends TestCase
             'withoutHeaders',
             'withoutSize',
             'withoutBodyStructure',
+            'withBody',
         ] as $method) {
             $query->method($method)->willReturn($query);
         }
@@ -353,6 +407,37 @@ final class ImapEngineMailboxSessionTest extends TestCase
             'References: <root@example.com> <parent@example.com>',
             '',
             'Body text.',
+        ]);
+    }
+
+    private function rawMultipartMessage(): string
+    {
+        return implode("\r\n", [
+            'From: sender@example.com',
+            'To: recipient@example.com',
+            'Subject: Multipart',
+            'MIME-Version: 1.0',
+            'Content-Type: multipart/mixed; boundary="outer"',
+            '',
+            '--outer',
+            'Content-Type: multipart/alternative; boundary="inner"',
+            '',
+            '--inner',
+            'Content-Type: text/plain; charset=UTF-8',
+            '',
+            'Plain text body.',
+            '--inner',
+            'Content-Type: text/html; charset=UTF-8',
+            '',
+            '<p>HTML <strong>body</strong>.</p>',
+            '--inner--',
+            '--outer',
+            'Content-Type: application/pdf; name="file.pdf"',
+            'Content-Disposition: attachment; filename="file.pdf"',
+            'Content-Transfer-Encoding: base64',
+            '',
+            base64_encode('PDF-CONTENT'),
+            '--outer--',
         ]);
     }
 }

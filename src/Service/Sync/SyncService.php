@@ -16,6 +16,7 @@ use App\Service\Imap\MailboxClientInterface;
 use App\Service\Imap\MailboxSessionInterface;
 use App\Service\Imap\RemoteAddress;
 use App\Service\Imap\RemoteMessageHeader;
+use App\Service\Mail\MessageCleanupService;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class SyncService
@@ -25,6 +26,7 @@ final readonly class SyncService
         private EntityManagerInterface $entityManager,
         private FolderRepository $folders,
         private MessageRepository $messages,
+        private MessageCleanupService $messageCleanup,
     ) {
     }
 
@@ -133,7 +135,7 @@ final readonly class SyncService
 
         foreach ($localMessages as $uid => $message) {
             if (!isset($remoteUidSet[$uid])) {
-                $this->entityManager->remove($message);
+                $this->messageCleanup->deleteMessage($message);
                 unset($localMessages[$uid]);
             }
         }
@@ -197,7 +199,7 @@ final readonly class SyncService
     private function removeAllMessages(Folder $folder): void
     {
         foreach ($this->messages->findByFolder($folder) as $message) {
-            $this->entityManager->remove($message);
+            $this->messageCleanup->deleteMessage($message);
         }
     }
 
