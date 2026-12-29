@@ -274,3 +274,19 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   Prüfungen).
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 13 (Mail-Aktions-Service IMAP) laut Plan.
+
+## 2026-12-29 – Freigabe Block 13
+
+- **Entscheidung:** Block 13 (Mail-Aktions-Service IMAP: `MailActionService` für
+  Gelesen/Ungelesen, Markiert, Verschieben und Löschen; `UID MOVE` bevorzugt,
+  UIDPLUS-Fallback mit `UID COPY` + `\Deleted` + gezieltem `UID EXPUNGE`,
+  niemals globales `EXPUNGE`; Papierkorb-/Zielordner-Validierung; transaktionale
+  Cache- und Datei-Nachführung; Konto-Lock gegen Sync-Rennen; Modified-UTF-7-
+  Ordnerpfad-Dekodierung) wurde vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review ohne Blocker/Majors; Befunde (CAPABILITY-/COPYUID-
+  Fehler-Mapping, Konto-Lock, UTF-7-Lookup, Tests für Verbindung/COPYUID,
+  Konto-Invariante in `Message::moveTo`, Logger-Auswahl) behoben und
+  nachgeprüft; Tests auf dem Server grün (312 Tests, 2042 Prüfungen).
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 14 (Aktions-UI: POST/DELETE + CSRF,
+  Rate-Limit, Bestätigungsdialog, Flash-Meldungen) laut Plan.

@@ -201,5 +201,21 @@ account:
         IMAP_MESSAGE_FETCH_FAILED: Die Nachricht konnte nicht vom Mailserver geladen werden. Bitte versuche es später erneut.
         IMAP_MESSAGE_NOT_FOUND: Die Nachricht wurde auf dem Mailserver nicht gefunden.
         IMAP_MESSAGE_PARSE_FAILED: Die Nachricht konnte nicht verarbeitet werden.
+        IMAP_CAPABILITY_FAILED: Die Fähigkeiten des Mailservers konnten nicht gelesen werden.
+        IMAP_MOVE_FAILED: Die Nachricht konnte auf dem Mailserver nicht verschoben werden.
+        IMAP_COPY_FAILED: Die Nachricht konnte auf dem Mailserver nicht kopiert werden.
+        IMAP_COPYUID_PARSE_FAILED: Die Antwort des Mailservers zur verschobenen Nachricht konnte nicht verarbeitet werden.
+        IMAP_FLAG_UNSUPPORTED: Diese Nachrichtenmarkierung wird nicht unterstützt.
+        IMAP_FLAG_UPDATE_FAILED: Die Nachrichtenmarkierung konnte auf dem Mailserver nicht geändert werden.
+        IMAP_FOLDER_SELECT_FAILED: Der Ordner konnte auf dem Mailserver nicht geöffnet werden.
+        IMAP_UID_EXPUNGE_UNSUPPORTED: Der Mailserver unterstützt kein gezieltes endgültiges Löschen (UID EXPUNGE).
+        IMAP_EXPUNGE_FAILED: Die Nachricht konnte auf dem Mailserver nicht endgültig gelöscht werden.
+        MAIL_ACTION_INVALID_TARGET: Der Zielordner ist für diese Nachricht nicht gültig.
+        MAIL_ACTION_TRASH_NOT_FOUND: Für dieses Konto wurde kein Papierkorb gefunden.
+        MAIL_ACTION_ALREADY_IN_TRASH: Die Nachricht befindet sich bereits im Papierkorb.
+        MAIL_ACTION_MOVE_UNSUPPORTED: Dieser Mailserver unterstützt kein sicheres Verschieben (weder MOVE noch UIDPLUS).
+        MAIL_ACTION_PERMANENT_DELETE_UNSUPPORTED: Dieser Mailserver unterstützt kein sicheres endgültiges Löschen (UIDPLUS).
+        MAIL_ACTION_CACHE_UPDATE_FAILED: Der lokale Nachrichtencache konnte nicht aktualisiert werden.
+        MAIL_ACTION_ACCOUNT_BUSY: Für dieses Konto läuft gerade ein anderer Vorgang. Bitte versuche es gleich noch einmal.
         MESSAGE_CONTENT_STORE_FAILED: Die geladene Nachricht konnte nicht gespeichert werden.
         SYNC_FAILED: Die Synchronisierung ist fehlgeschlagen. Bitte versuche es später erneut.

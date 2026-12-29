@@ -296,6 +296,21 @@ class Message
         }
     }
 
+    public function moveTo(Folder $folder, int $uid): void
+    {
+        if ($uid < 1) {
+            throw new \InvalidArgumentException('Message UID must be positive.');
+        }
+
+        if (!$folder->getAccount()->getId()->equals($this->account->getId())) {
+            throw new \InvalidArgumentException('Message can only be moved to a folder of the same account.');
+        }
+
+        $this->folder = $folder;
+        $this->uid = $uid;
+        $this->touch();
+    }
+
     public function getSize(): ?int
     {
         return $this->size;

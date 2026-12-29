@@ -8,6 +8,9 @@ use App\Entity\Account;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Service\Imap\ImapEngineMailboxFactory;
+use App\Service\Imap\MailboxWithUidExpunge;
+use App\Service\Imap\SafeImapConnection;
+use DirectoryTree\ImapEngine\Connection\ConnectionInterface;
 use DirectoryTree\ImapEngine\Mailbox;
 use PHPUnit\Framework\TestCase;
 
@@ -21,6 +24,7 @@ final class ImapEngineMailboxFactoryTest extends TestCase
         $mailbox = $factory->create($account, 'mail-password');
 
         self::assertInstanceOf(Mailbox::class, $mailbox);
+        self::assertInstanceOf(MailboxWithUidExpunge::class, $mailbox);
         self::assertSame('imap.example.com', $mailbox->config('host'));
         self::assertSame(993, $mailbox->config('port'));
         self::assertSame('ssl', $mailbox->config('encryption'));
@@ -42,6 +46,18 @@ final class ImapEngineMailboxFactoryTest extends TestCase
         self::assertSame('starttls', $mailbox->config('encryption'));
         self::assertTrue($mailbox->config('validate_cert'));
         self::assertSame(5, $mailbox->config('timeout'));
+    }
+
+    public function testMailboxCreatesSafeImapConnection(): void
+    {
+        $mailbox = new class(['debug' => false]) extends MailboxWithUidExpunge {
+            public function createSafeConnectionForTest(): ConnectionInterface
+            {
+                return $this->createConnection();
+            }
+        };
+
+        self::assertInstanceOf(SafeImapConnection::class, $mailbox->createSafeConnectionForTest());
     }
 
     /**

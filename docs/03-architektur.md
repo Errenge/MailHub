@@ -169,6 +169,37 @@ nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
 umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
 Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
+**Umsetzung Mail-Aktionen (Block 13):** `MailActionService` führt explizite
+Aktionen für eine einzelne Nachricht aus und hält den lokalen Cache danach
+transaktional aktuell. Lesen/Ungelesen/Markiert ändern `\Seen`/`\Flagged` per
+`UID STORE` (`+FLAGS.SILENT`/`-FLAGS.SILENT`). Verschieben nutzt bevorzugt
+`UID MOVE` (RFC 6851); ohne MOVE wird nur bei UIDPLUS (RFC 4315) auf `UID COPY` +
+`UID STORE +FLAGS \Deleted` + gezieltes `UID EXPUNGE` zurückgefallen. Dafür
+ersetzen `MailboxWithUidExpunge`/`SafeImapConnection` die Standardverbindung um
+das Kommando `UID EXPUNGE`; ein globales `EXPUNGE` wird nie gesendet. Unterstützt
+der Server weder MOVE noch UIDPLUS, wird vor jeder Änderung mit
+`MAIL_ACTION_MOVE_UNSUPPORTED` abgelehnt (dokumentierte Einschränkung). Löschen
+verschiebt standardmäßig in den aktiven Ordner mit Spezialrolle `trash` (fehlt
+er oder liegt die Nachricht schon im Papierkorb, wird abgelehnt); endgültiges
+Löschen prüft zuerst UIDPLUS, setzt dann `\Deleted` und führt ein gezieltes
+`UID EXPUNGE` aus. Nach Erfolg aktualisiert der Service Flags bzw. Ordner/UID
+(`Message::moveTo`) in einer Transaktion; meldet der Server keine neue UID
+(COPYUID fehlt), wird die lokale Zeile samt Anhangsdateien entfernt und beim
+nächsten Sync im Zielordner neu angelegt. Kollidiert eine neue UID mit einer
+veralteten lokalen Zeile im Zielordner, wird diese in derselben Transaktion
+entfernt; Anhangsdateien werden erst nach dem Commit gelöscht. Schlägt eine
+Aktion fehl, bleiben lokaler Nachrichten-Cache und Dateien unverändert und der
+technische Fehlercode wird gemeldet (Texte in `translations/messages.de.yaml`).
+Schlägt ein Zwischenschritt des UIDPLUS-Fallbacks fehl, kann der Server
+teilweise geändert sein; der lokale Cache bleibt unverändert und der nächste
+Sync gleicht den Stand ab. Aktionen nutzen denselben Konto-Lock wie der
+Hintergrund-Sync (`AccountSyncLock`) und lehnen bei laufendem Vorgang mit
+`MAIL_ACTION_ACCOUNT_BUSY` ab, damit sich Sync und Aktions-Cache nicht
+überholen. Beim Ordner-Lookup werden gespeicherte IMAP-Pfade (Modified UTF-7)
+vor dem Bibliotheksaufruf dekodiert, damit auch Ordner mit Umlauten/`&`
+funktionieren. Die Aktions-UI (POST/DELETE + CSRF + Rate-Limit) folgt in
+Block 14.
+
 **Umsetzung Nachrichtendetail & Anhänge (Block 11):** `/messages/{id}` zeigt
 Header, Text- und HTML-Body sowie Anhänge; fehlende Inhalte werden einmalig per
 IMAP geladen (`MailboxSessionInterface::fetchMessage` → `RemoteMessage`/

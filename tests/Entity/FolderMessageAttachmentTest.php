@@ -123,6 +123,51 @@ final class FolderMessageAttachmentTest extends TestCase
         new Message($account, $folder, 0);
     }
 
+    public function testMessageMoveToUpdatesFolderAndUid(): void
+    {
+        $account = $this->createAccount();
+        $inbox = new Folder($account, 'INBOX', '/', SpecialFolderRole::Inbox);
+        $archive = new Folder($account, 'Archive', '/', SpecialFolderRole::Archive);
+        $message = new Message($account, $inbox, 10);
+
+        $message->moveTo($archive, 25);
+
+        self::assertSame($archive, $message->getFolder());
+        self::assertSame(25, $message->getUid());
+    }
+
+    public function testMessageMoveToRejectsNonPositiveUid(): void
+    {
+        $account = $this->createAccount();
+        $folder = new Folder($account, 'INBOX', '/', SpecialFolderRole::Inbox);
+        $message = new Message($account, $folder, 10);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $message->moveTo($folder, 0);
+    }
+
+    public function testMessageMoveToRejectsFolderFromOtherAccount(): void
+    {
+        $account = $this->createAccount();
+        $folder = new Folder($account, 'INBOX', '/', SpecialFolderRole::Inbox);
+        $message = new Message($account, $folder, 10);
+        $otherAccount = new Account(
+            name: 'Other Mail',
+            emailAddress: 'other@example.com',
+            provider: MailProvider::Gmx,
+            imapHost: 'imap.gmx.net',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.gmx.net',
+            smtpPort: 587,
+            smtpTlsMode: TlsMode::Starttls,
+        );
+        $otherFolder = new Folder($otherAccount, 'Archive', '/', SpecialFolderRole::Archive);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $message->moveTo($otherFolder, 20);
+    }
+
     public function testAttachmentGettersAndStoragePath(): void
     {
         $account = $this->createAccount();

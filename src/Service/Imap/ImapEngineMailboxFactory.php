@@ -6,7 +6,6 @@ namespace App\Service\Imap;
 
 use App\Entity\Account;
 use App\Enum\TlsMode;
-use DirectoryTree\ImapEngine\Mailbox;
 use DirectoryTree\ImapEngine\MailboxInterface;
 
 final readonly class ImapEngineMailboxFactory implements MailboxFactoryInterface
@@ -21,7 +20,7 @@ final readonly class ImapEngineMailboxFactory implements MailboxFactoryInterface
 
     public function create(Account $account, #[\SensitiveParameter] string $password): MailboxInterface
     {
-        return new Mailbox([
+        return new MailboxWithUidExpunge([
             'host' => $account->getImapHost(),
             'port' => $account->getImapPort(),
             'encryption' => match ($account->getImapTlsMode()) {

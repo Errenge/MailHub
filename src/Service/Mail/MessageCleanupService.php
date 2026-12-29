@@ -20,6 +20,22 @@ final readonly class MessageCleanupService
 
     public function deleteMessage(Message $message): void
     {
+        $storagePaths = $this->removeMessageRows($message);
+        $this->entityManager->flush();
+
+        foreach ($storagePaths as $storagePath) {
+            $this->attachmentStorage->delete($storagePath);
+        }
+    }
+
+    /**
+     * Removes attachment rows and the message from the entity manager without flushing.
+     * Returns attachment storage paths to delete after the transaction commits.
+     *
+     * @return list<string>
+     */
+    public function removeMessageRows(Message $message): array
+    {
         $attachments = $this->attachments->findByMessage($message);
         $storagePaths = [];
 
@@ -34,11 +50,8 @@ final readonly class MessageCleanupService
         }
 
         $this->entityManager->remove($message);
-        $this->entityManager->flush();
 
-        foreach ($storagePaths as $storagePath) {
-            $this->attachmentStorage->delete($storagePath);
-        }
+        return $storagePaths;
     }
 
     /**

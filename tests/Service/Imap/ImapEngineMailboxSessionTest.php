@@ -6,11 +6,19 @@ namespace App\Tests\Service\Imap;
 
 use App\Service\Imap\Exception\ImapOperationException;
 use App\Service\Imap\ImapEngineMailboxSession;
+use App\Service\Imap\SafeImapConnection;
 use App\Tests\Support\CallbackMessageQueryFactory;
+use App\Tests\Support\RecordingFakeStream;
 use DirectoryTree\ImapEngine\Collections\FolderCollection;
 use DirectoryTree\ImapEngine\Collections\MessageCollection;
+use DirectoryTree\ImapEngine\Collections\ResponseCollection;
 use DirectoryTree\ImapEngine\Connection\ConnectionInterface;
+use DirectoryTree\ImapEngine\Connection\ImapConnection;
+use DirectoryTree\ImapEngine\Connection\ImapParser;
+use DirectoryTree\ImapEngine\Connection\ImapTokenizer;
 use DirectoryTree\ImapEngine\Connection\Responses\Data\ListData;
+use DirectoryTree\ImapEngine\Connection\Responses\Data\ResponseCodeData;
+use DirectoryTree\ImapEngine\Connection\Responses\TaggedResponse;
 use DirectoryTree\ImapEngine\Connection\Responses\UntaggedResponse;
 use DirectoryTree\ImapEngine\Connection\Tokens\Atom;
 use DirectoryTree\ImapEngine\Connection\Tokens\Number;
@@ -321,6 +329,233 @@ final class ImapEngineMailboxSessionTest extends TestCase
         } catch (ImapOperationException $exception) {
             self::assertSame('IMAP_UID_LIST_FAILED', $exception->getErrorCode());
         }
+    }
+
+    public function testGetCapabilitiesNormalizesToUppercase(): void
+    {
+        $mailbox = $this->createStub(MailboxInterface::class);
+        $mailbox->method('connected')->willReturn(true);
+        $mailbox->method('capabilities')->willReturn(['imap4rev1', 'move', 'uidplus']);
+        $session = new ImapEngineMailboxSession($mailbox);
+
+        self::assertSame(['IMAP4REV1', 'MOVE', 'UIDPLUS'], $session->getCapabilities());
+    }
+
+    public function testGetCapabilitiesMapsFailure(): void
+    {
+        $mailbox = $this->createStub(MailboxInterface::class);
+        $mailbox->method('connected')->willReturn(true);
+        $mailbox->method('capabilities')->willThrowException(new EngineException('CAPABILITY failed'));
+        $session = new ImapEngineMailboxSession($mailbox);
+
+        try {
+            $session->getCapabilities();
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_CAPABILITY_FAILED', $exception->getErrorCode());
+        }
+    }
+
+    public function testGetCapabilitiesMapsNonLibraryFailure(): void
+    {
+        $mailbox = $this->createStub(MailboxInterface::class);
+        $mailbox->method('connected')->willReturn(true);
+        $mailbox->method('capabilities')->willThrowException(new \RuntimeException('malformed CAPABILITY response'));
+        $session = new ImapEngineMailboxSession($mailbox);
+
+        try {
+            $session->getCapabilities();
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_CAPABILITY_FAILED', $exception->getErrorCode());
+        }
+    }
+
+    public function testFolderLookupDecodesStoredModifiedUtf7Path(): void
+    {
+        $lookup = null;
+        $folder = $this->createStub(FolderInterface::class);
+        $folder->method('path')->willReturn('Entw&APw-rfe');
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('store')->willReturn(new ResponseCollection());
+        $mailbox = $this->createStub(MailboxInterface::class);
+        $mailbox->method('connected')->willReturn(true);
+        $mailbox->method('connection')->willReturn($connection);
+        $folder->method('mailbox')->willReturn($mailbox);
+        $repository = $this->createStub(FolderRepositoryInterface::class);
+        $repository->method('find')->willReturnCallback(static function (string $path) use (&$lookup, $folder): FolderInterface {
+            $lookup = $path;
+
+            return $folder;
+        });
+        $mailbox->method('folders')->willReturn($repository);
+        $session = new ImapEngineMailboxSession($mailbox);
+
+        $session->storeFlag('Entw&APw-rfe', 3, '\\Seen', true);
+
+        self::assertSame('Entwürfe', $lookup);
+    }
+
+    public function testMoveUidSendsMoveAndReturnsCopyUidWhenPresent(): void
+    {
+        $calledArguments = null;
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('move')->willReturnCallback(static function (string $folder, array|int $from) use (&$calledArguments): TaggedResponse {
+            $calledArguments = [$folder, $from];
+
+            return new TaggedResponse([
+                new Atom('TAG1'),
+                new Atom('OK'),
+                new ResponseCodeData([new Atom('COPYUID'), new Number('38505'), new Number('304'), new Number('3958')]),
+                new Atom('Done'),
+            ]);
+        });
+        [$session] = $this->createSessionForStatus($connection);
+
+        self::assertSame(3958, $session->moveUid('INBOX', 5, 'Archive'));
+        self::assertSame(['Archive', 5], $calledArguments);
+    }
+
+    public function testMoveUidMapsFailure(): void
+    {
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('move')->willThrowException(new EngineException('MOVE failed'));
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->moveUid('INBOX', 5, 'Archive');
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_MOVE_FAILED', $exception->getErrorCode());
+        }
+    }
+
+    public function testMoveUidParsesCopyUidFromRealMoveResponse(): void
+    {
+        [$connection, $stream] = $this->createSafeConnection([
+            '* OK [COPYUID 38505 304 3958] Moved',
+            'TAG1 OK MOVE completed',
+        ]);
+        [$session] = $this->createSessionForStatus($connection);
+
+        self::assertSame(3958, $session->moveUid('INBOX', 304, 'Archive'));
+        self::assertSame(["TAG1 UID MOVE 304 \"Archive\"\r\n"], $stream->writtenLines());
+    }
+
+    public function testCopyUidMapsFailure(): void
+    {
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('copy')->willThrowException(new EngineException('COPY failed'));
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->copyUid('INBOX', 5, 'Archive');
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_COPY_FAILED', $exception->getErrorCode());
+        }
+    }
+
+    public function testStoreFlagMapsFlagAndMode(): void
+    {
+        $calls = [];
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('store')->willReturnCallback(static function (array|string $flags, array|int $from, ?int $to = null, ?string $mode = null) use (&$calls): ResponseCollection {
+            $calls[] = ['flags' => $flags, 'uid' => $from, 'mode' => $mode];
+
+            return new ResponseCollection();
+        });
+        [$session] = $this->createSessionForStatus($connection);
+
+        $session->storeFlag('INBOX', 3, '\\seen', true);
+        $session->storeFlag('INBOX', 3, '\\Flagged', false);
+
+        self::assertSame([
+            ['flags' => ['\\Seen'], 'uid' => 3, 'mode' => '+'],
+            ['flags' => ['\\Flagged'], 'uid' => 3, 'mode' => '-'],
+        ], $calls);
+    }
+
+    public function testStoreFlagRejectsUnsupportedFlagWithoutCommand(): void
+    {
+        $connection = $this->createStub(ConnectionInterface::class);
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->storeFlag('INBOX', 3, '\\Answered', true);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_FLAG_UNSUPPORTED', $exception->getErrorCode());
+        }
+    }
+
+    public function testStoreFlagMapsFailure(): void
+    {
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('store')->willThrowException(new EngineException('STORE failed'));
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->storeFlag('INBOX', 3, '\\Seen', true);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_FLAG_UPDATE_FAILED', $exception->getErrorCode());
+        }
+    }
+
+    public function testUidExpungeRejectsConnectionWithoutTargetedExpunge(): void
+    {
+        $connection = $this->createStub(ConnectionInterface::class);
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->uidExpunge('INBOX', 7);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_UID_EXPUNGE_UNSUPPORTED', $exception->getErrorCode());
+        }
+    }
+
+    public function testUidExpungeUsesTargetedUidExpungeCommand(): void
+    {
+        [$connection, $stream] = $this->createSafeConnection(['TAG1 OK UID EXPUNGE completed']);
+        [$session] = $this->createSessionForStatus($connection);
+
+        $session->uidExpunge('INBOX', 17);
+
+        self::assertSame(["TAG1 UID EXPUNGE 17\r\n"], $stream->writtenLines());
+    }
+
+    public function testUidExpungeMapsFailureWithoutGlobalExpunge(): void
+    {
+        [$connection, $stream] = $this->createSafeConnection(['TAG1 NO UID EXPUNGE failed']);
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->uidExpunge('INBOX', 17);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_EXPUNGE_FAILED', $exception->getErrorCode());
+        }
+
+        self::assertSame(["TAG1 UID EXPUNGE 17\r\n"], $stream->writtenLines());
+    }
+
+    /**
+     * @param list<string> $responses
+     *
+     * @return array{0: SafeImapConnection, 1: RecordingFakeStream}
+     */
+    private function createSafeConnection(array $responses): array
+    {
+        $stream = new RecordingFakeStream();
+        $stream->open();
+        $stream->feed($responses);
+        $connection = new SafeImapConnection($stream);
+        $setParser = new \ReflectionMethod(ImapConnection::class, 'setParser');
+        $setParser->invoke($connection, new ImapParser(new ImapTokenizer($stream)));
+
+        return [$connection, $stream];
     }
 
     /**

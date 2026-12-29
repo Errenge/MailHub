@@ -10,6 +10,8 @@ use App\Service\Imap\Exception\ImapException;
 use App\Service\Imap\Exception\ImapOperationException;
 use DirectoryTree\ImapEngine\Address;
 use DirectoryTree\ImapEngine\Connection\Responses\Data\ListData;
+use DirectoryTree\ImapEngine\Connection\Responses\MessageResponseParser;
+use DirectoryTree\ImapEngine\Connection\Responses\TaggedResponse;
 use DirectoryTree\ImapEngine\Connection\Tokens\Token;
 use DirectoryTree\ImapEngine\Exceptions\Exception as EngineException;
 use DirectoryTree\ImapEngine\Exceptions\ImapCommandException;
@@ -17,6 +19,7 @@ use DirectoryTree\ImapEngine\Exceptions\ImapConnectionException as EngineConnect
 use DirectoryTree\ImapEngine\FolderInterface;
 use DirectoryTree\ImapEngine\MailboxInterface;
 use DirectoryTree\ImapEngine\MessageInterface;
+use DirectoryTree\ImapEngine\Support\Str;
 use ZBateson\MailMimeParser\Header\IHeader;
 
 /**
@@ -239,6 +242,95 @@ final class ImapEngineMailboxSession implements MailboxSessionInterface
         }
     }
 
+    public function getCapabilities(): array
+    {
+        $this->ensureConnected();
+
+        try {
+            return array_values(array_map(
+                static fn (mixed $capability): string => strtoupper((string) $capability),
+                $this->mailbox->capabilities(),
+            ));
+        } catch (\Throwable $exception) {
+            throw new ImapOperationException('Could not read IMAP capabilities.', 'IMAP_CAPABILITY_FAILED', $exception);
+        }
+    }
+
+    public function moveUid(string $path, int $uid, string $targetPath): ?int
+    {
+        $folder = $this->folder($path);
+
+        try {
+            $folder->select(true);
+            $response = $this->mailbox->connection()->move($targetPath, $uid);
+        } catch (EngineException $exception) {
+            throw new ImapOperationException('Could not move IMAP message.', 'IMAP_MOVE_FAILED', $exception);
+        }
+
+        return $this->parseCopyUid($response);
+    }
+
+    public function copyUid(string $path, int $uid, string $targetPath): ?int
+    {
+        $folder = $this->folder($path);
+
+        try {
+            $folder->select(true);
+            $response = $this->mailbox->connection()->copy($targetPath, $uid);
+        } catch (EngineException $exception) {
+            throw new ImapOperationException('Could not copy IMAP message.', 'IMAP_COPY_FAILED', $exception);
+        }
+
+        return $this->parseCopyUid($response);
+    }
+
+    public function storeFlag(string $path, int $uid, string $flag, bool $add): void
+    {
+        $canonicalFlags = [
+            '\\SEEN' => '\\Seen',
+            '\\FLAGGED' => '\\Flagged',
+            '\\DELETED' => '\\Deleted',
+        ];
+        $normalized = strtoupper(trim($flag));
+
+        if (!isset($canonicalFlags[$normalized])) {
+            throw new ImapOperationException('Unsupported IMAP flag.', 'IMAP_FLAG_UNSUPPORTED');
+        }
+
+        $folder = $this->folder($path);
+
+        try {
+            $folder->select(true);
+            $this->mailbox->connection()->store([$canonicalFlags[$normalized]], $uid, mode: $add ? '+' : '-');
+        } catch (EngineException $exception) {
+            throw new ImapOperationException('Could not update IMAP message flags.', 'IMAP_FLAG_UPDATE_FAILED', $exception);
+        }
+    }
+
+    public function uidExpunge(string $path, int $uid): void
+    {
+        $this->ensureConnected();
+        $connection = $this->mailbox->connection();
+
+        if (!$connection instanceof SafeImapConnection) {
+            throw new ImapOperationException('IMAP server does not support UID EXPUNGE.', 'IMAP_UID_EXPUNGE_UNSUPPORTED');
+        }
+
+        $folder = $this->folder($path);
+
+        try {
+            $folder->select(true);
+        } catch (EngineException $exception) {
+            throw new ImapOperationException('Could not select IMAP folder.', 'IMAP_FOLDER_SELECT_FAILED', $exception);
+        }
+
+        try {
+            $connection->uidExpunge($uid);
+        } catch (EngineException $exception) {
+            throw new ImapOperationException('Could not expunge IMAP message.', 'IMAP_EXPUNGE_FAILED', $exception);
+        }
+    }
+
     public function close(): void
     {
         $this->mailbox->disconnect();
@@ -285,7 +377,9 @@ final class ImapEngineMailboxSession implements MailboxSessionInterface
         $this->ensureConnected();
 
         try {
-            $folder = $this->mailbox->folders()->find($path);
+            // Stored local folder names are raw IMAP paths (modified UTF-7).
+            // The library re-encodes the lookup argument, so decode it first.
+            $folder = $this->mailbox->folders()->find(Str::fromImapUtf7($path));
         } catch (EngineException $exception) {
             throw new ImapOperationException('Could not resolve IMAP folder.', 'IMAP_FOLDER_LOOKUP_FAILED', $exception);
         }
@@ -295,6 +389,15 @@ final class ImapEngineMailboxSession implements MailboxSessionInterface
         }
 
         return $this->folders[$path] = $folder;
+    }
+
+    private function parseCopyUid(TaggedResponse $response): ?int
+    {
+        try {
+            return MessageResponseParser::getUidFromCopy($response);
+        } catch (\Throwable $exception) {
+            throw new ImapOperationException('Could not parse IMAP COPYUID response.', 'IMAP_COPYUID_PARSE_FAILED', $exception);
+        }
     }
 
     private function mapMessage(MessageInterface $message): RemoteMessageHeader

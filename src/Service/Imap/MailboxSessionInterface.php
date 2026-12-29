@@ -52,5 +52,42 @@ interface MailboxSessionInterface
      */
     public function fetchMessage(string $path, int $uid): RemoteMessage;
 
+    /**
+     * Returns the server capabilities uppercased.
+     *
+     * @return list<string>
+     *
+     * @throws ImapException
+     */
+    public function getCapabilities(): array;
+
+    /**
+     * Returns the new UID in the target folder when the server reports COPYUID.
+     *
+     * @throws ImapException
+     */
+    public function moveUid(string $path, int $uid, string $targetPath): ?int;
+
+    /**
+     * Returns the new UID in the target folder when the server reports COPYUID.
+     *
+     * @throws ImapException
+     */
+    public function copyUid(string $path, int $uid, string $targetPath): ?int;
+
+    /**
+     * Adds or removes a single message flag.
+     *
+     * @throws ImapException
+     */
+    public function storeFlag(string $path, int $uid, string $flag, bool $add): void;
+
+    /**
+     * Expunges only the given UID via UID EXPUNGE (requires UIDPLUS). Never uses global EXPUNGE.
+     *
+     * @throws ImapException
+     */
+    public function uidExpunge(string $path, int $uid): void;
+
     public function close(): void;
 }

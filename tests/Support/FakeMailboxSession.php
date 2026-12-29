@@ -33,6 +33,18 @@ final class FakeMailboxSession implements MailboxSessionInterface
 
     public ?ImapException $fetchMessageFailure = null;
 
+    /** @var list<string> */
+    public array $capabilities = ['IMAP4rev1', 'MOVE', 'UIDPLUS'];
+
+    /** @var list<array<string, mixed>> */
+    public array $actionCalls = [];
+
+    public ?int $newUid = null;
+
+    public ?ImapException $actionFailure = null;
+
+    public ?string $failAction = null;
+
     public bool $closed = false;
 
     public ?\Throwable $listFoldersFailure = null;
@@ -139,8 +151,62 @@ final class FakeMailboxSession implements MailboxSessionInterface
         $this->remoteMessages[$path][$uid] = $message;
     }
 
+    public function getCapabilities(): array
+    {
+        return $this->capabilities;
+    }
+
+    public function moveUid(string $path, int $uid, string $targetPath): ?int
+    {
+        $this->recordAction(['action' => 'move', 'path' => $path, 'uid' => $uid, 'target' => $targetPath]);
+
+        return $this->newUid;
+    }
+
+    public function copyUid(string $path, int $uid, string $targetPath): ?int
+    {
+        $this->recordAction(['action' => 'copy', 'path' => $path, 'uid' => $uid, 'target' => $targetPath]);
+
+        return $this->newUid;
+    }
+
+    public function storeFlag(string $path, int $uid, string $flag, bool $add): void
+    {
+        $this->recordAction(['action' => 'storeFlag', 'path' => $path, 'uid' => $uid, 'flag' => $flag, 'add' => $add]);
+
+        if (isset($this->flags[$path][$uid])) {
+            if ($add) {
+                $this->flags[$path][$uid][] = $flag;
+                $this->flags[$path][$uid] = array_values(array_unique($this->flags[$path][$uid]));
+            } else {
+                $this->flags[$path][$uid] = array_values(array_filter(
+                    $this->flags[$path][$uid],
+                    static fn (string $existing): bool => 0 !== strcasecmp($existing, $flag),
+                ));
+            }
+        }
+    }
+
+    public function uidExpunge(string $path, int $uid): void
+    {
+        $this->recordAction(['action' => 'uidExpunge', 'path' => $path, 'uid' => $uid]);
+        $this->removeMessage($path, $uid);
+    }
+
     public function close(): void
     {
         $this->closed = true;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function recordAction(array $data): void
+    {
+        $this->actionCalls[] = $data;
+
+        if (null !== $this->actionFailure && (null === $this->failAction || $this->failAction === $data['action'])) {
+            throw $this->actionFailure;
+        }
     }
 }

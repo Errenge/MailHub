@@ -135,7 +135,8 @@ Alternativ per Kommandozeile im Container:
 - Block 10 abgeschlossen: Unified Inbox als Startseite, Ordneransicht, Konto-/Ungelesen-Filter, Ordner-/Konto-Navigation mit Ungelesen-Zählern, paginierte Nachrichtenliste mit Markern und Indizes.
 - Block 11 abgeschlossen: Nachrichtendetail mit sicherem HTML-Sanitizer, Lazy-Load von Body/Anhängen per IMAP, geschütztem Anhang-Download, Aufräumlogik, Cache-Cleanup-Command und Dev-Demo-Datensatz (`app:demo:seed`).
 - Block 12 abgeschlossen: Volltextsuche über PostgreSQL (`tsvector`/GIN, `german`-Konfiguration, Trigger), Such-UI mit Konto-/Ordner-Filter, Pagination und sicherer Trefferhervorhebung.
-- Nächster Schritt: Block 13 – Mail-Aktions-Service (IMAP).
+- Block 13 abgeschlossen: Mail-Aktions-Service (IMAP: Gelesen/Ungelesen, Markiert, Verschieben/Löschen mit `UID MOVE` bzw. UIDPLUS-Fallback und gezieltem `UID EXPUNGE`, Cache-/Datei-Nachführung, Konto-Lock).
+- Nächster Schritt: Block 14 – Aktions-UI (Verschieben, Löschen, Flags).
 
 ## Anmeldung
 

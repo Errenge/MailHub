@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Account;
 use App\Entity\Folder;
+use App\Enum\SpecialFolderRole;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Uid\Uuid;
@@ -49,6 +50,23 @@ final class FolderRepository extends ServiceEntityRepository
     public function findOneByAccountAndName(Account $account, string $name): ?Folder
     {
         return $this->findOneBy(['account' => $account, 'name' => $name]);
+    }
+
+    public function findOneByAccountAndRole(Account $account, SpecialFolderRole $role): ?Folder
+    {
+        /** @var Folder|null $folder */
+        $folder = $this->createQueryBuilder('f')
+            ->where('f.account = :account')
+            ->andWhere('f.role = :role')
+            ->andWhere('f.active = true')
+            ->setParameter('account', $account)
+            ->setParameter('role', $role)
+            ->orderBy('f.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $folder;
     }
 
     public function findOneById(string $id): ?Folder

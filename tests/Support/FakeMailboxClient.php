@@ -12,6 +12,8 @@ use App\Service\Imap\RemoteFolder;
 
 final class FakeMailboxClient implements MailboxClientInterface
 {
+    public int $openSessionCalls = 0;
+
     /**
      * @param list<RemoteFolder> $folders
      */
@@ -33,6 +35,8 @@ final class FakeMailboxClient implements MailboxClientInterface
 
     public function openSession(Account $account): MailboxSessionInterface
     {
+        ++$this->openSessionCalls;
+
         if (null !== $this->exception) {
             throw $this->exception;
         }

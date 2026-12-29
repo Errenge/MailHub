@@ -106,7 +106,13 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   `websearch_to_tsquery`/`ts_rank`/`ts_headline`, Such-UI `/search` mit
   Konto-/Ordner-Filter, Pagination und sicherer Hervorhebung; Tests;
   freigegeben und in `main`.
-- **Nächster Block 13:** Mail-Aktions-Service (IMAP).
+- **Block 13 (2026-12-29):** Mail-Aktions-Service (IMAP: `MailActionService`
+  für Gelesen/Ungelesen, Markiert, Verschieben/Löschen; `UID MOVE` bevorzugt,
+  UIDPLUS-Fallback mit `UID COPY` + `\Deleted` + gezieltem `UID EXPUNGE`,
+  niemals globales `EXPUNGE`; Papierkorb-/Zielordner-Validierung;
+  transaktionale Cache-/Datei-Nachführung; Konto-Lock gegen Sync-Rennen;
+  Modified-UTF-7-Ordnerpfade); Tests; freigegeben und in `main`.
+- **Nächster Block 14:** Aktions-UI (Verschieben, Löschen, Flags).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

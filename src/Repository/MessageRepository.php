@@ -107,6 +107,11 @@ final class MessageRepository extends ServiceEntityRepository
         return $result;
     }
 
+    public function findOneByFolderAndUid(Folder $folder, int $uid): ?Message
+    {
+        return $this->findOneBy(['folder' => $folder, 'uid' => $uid]);
+    }
+
     /**
      * @return array<int, Message> keyed by IMAP UID
      */
