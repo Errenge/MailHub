@@ -101,7 +101,12 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Anhang-Download (`/attachments/{id}`) mit sicheren Headern, Datei-Aufräumen
   bei Nachricht/UIDVALIDITY/Account, `app:cache:cleanup` mit Limits + Dev-Demo-
   Datensatz (`app:demo:seed`, nur dev/test); Tests; freigegeben und in `main`.
-- **Nächster Block 12:** Suche.
+- **Block 12 (2026-12-29):** Volltextsuche über PostgreSQL (`search_vector`
+  Trigger + GIN, `german`, ADR 0008), `MessageSearchService` mit
+  `websearch_to_tsquery`/`ts_rank`/`ts_headline`, Such-UI `/search` mit
+  Konto-/Ordner-Filter, Pagination und sicherer Hervorhebung; Tests;
+  freigegeben und in `main`.
+- **Nächster Block 13:** Mail-Aktions-Service (IMAP).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

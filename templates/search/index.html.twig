@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'search.title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <aside class="lg:w-64 lg:flex-none">
+            <div class="lg:sticky lg:top-4">
+                {% include 'inbox/_mailbox_nav.html.twig' with {
+                    navigation: navigation,
+                    current_route: app.request.attributes.get('_route') ?? 'app_search',
+                    selected_account_id: null,
+                    current_folder_id: current_folder_id,
+                    search_query: query,
+                } only %}
+            </div>
+        </aside>
+
+        <section class="min-w-0 flex-1" aria-labelledby="search-heading">
+            <h1 id="search-heading" class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
+                {{ 'search.title'|trans }}
+            </h1>
+            <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">{{ 'search.intro'|trans }}</p>
+
+            {% include 'search/_form.html.twig' with {
+                query: query,
+                selected_account_id: selected_account_id,
+                selected_folder_id: selected_folder_id,
+                accounts: accounts,
+                folders: folders,
+            } only %}
+
+            {% if error %}
+                <p role="alert" class="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+                    {{ error }}
+                </p>
+            {% elseif not searched %}
+                <div class="mt-4">
+                    {% include '_empty_state.html.twig' with empty_state only %}
+                </div>
+            {% else %}
+                <div class="mt-6 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        {{ 'search.results'|trans({'%total%': total_messages}) }}
+                    </p>
+                    <a
+                        href="{{ path('app_search') }}"
+                        class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
+                    >
+                        {{ 'search.new_search'|trans }}
+                    </a>
+                </div>
+                <p class="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{{ 'search.body_hint'|trans }}</p>
+
+                {% if results is empty %}
+                    <div class="mt-4">
+                        {% include '_empty_state.html.twig' with empty_state only %}
+                    </div>
+                {% else %}
+                    <ul
+                        class="mt-4 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
+                        role="list"
+                    >
+                        {% for item in results %}
+                            {% set message = item.message %}
+                            {% set sender = message.fromAddresses|first %}
+                            {% set senderName = sender is not null ? (sender.name is defined and sender.name is not empty ? sender.name : (sender.email is defined ? sender.email : '')) : '' %}
+                            {% set displayDate = message.date ?? message.createdAt %}
+                            <li class="p-4 {{ message.isRead ? '' : 'bg-sky-50/60 dark:bg-sky-950/40' }}">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                        {% if not message.isRead %}
+                                            <span class="inline-block h-2 w-2 shrink-0 rounded-full bg-sky-600 dark:bg-sky-400" aria-hidden="true"></span>
+                                            <span class="sr-only">{{ 'inbox.unread'|trans }}</span>
+                                        {% endif %}
+                                        <span class="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                                            {{ senderName ?: ('inbox.unknown_sender'|trans) }}
+                                        </span>
+                                        {% if message.hasAttachments %}
+                                            <span class="inline-flex items-center text-slate-500 dark:text-slate-400">
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                                                </svg>
+                                                <span class="sr-only">{{ 'inbox.has_attachment'|trans }}</span>
+                                            </span>
+                                        {% endif %}
+                                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                            {{ message.account.name }}
+                                        </span>
+                                    </div>
+                                    <time datetime="{{ displayDate|date('c') }}" class="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                                        {{ displayDate|date('d.m.Y H:i') }}
+                                    </time>
+                                </div>
+                                <p class="mt-1 text-sm {{ message.isRead ? 'font-medium text-slate-800 dark:text-slate-200' : 'font-semibold text-slate-900 dark:text-slate-100' }}">
+                                    <a
+                                        href="{{ path('app_message_show', {id: message.id.toRfc4122()}) }}"
+                                        class="rounded hover:underline focus:outline-none focus:ring-2 focus:ring-sky-600 dark:focus:ring-sky-400"
+                                    >
+                                        {{ message.subject ?: ('inbox.no_subject'|trans) }}
+                                    </a>
+                                </p>
+                                {% if item.headline %}
+                                    <p class="mt-1 line-clamp-3 text-sm text-slate-600 dark:text-slate-400">
+                                        {{ item.headline|search_highlight }}
+                                    </p>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% include '_pagination.html.twig' with {
+                        page: page,
+                        total_pages: total_pages,
+                        route: route_name,
+                        route_params: route_params,
+                    } only %}
+                {% endif %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

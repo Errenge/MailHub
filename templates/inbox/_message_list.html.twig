@@ -12,7 +12,7 @@
       empty_state (array{title: string, description: string, action_label?: string, action_url?: string}, required)
 #}
 <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-    <p class="text-sm text-slate-600 dark:text-slate-400">{{ 'inbox.message_count'|trans({'%count%': total_messages}) }}</p>
+    <p class="text-sm text-slate-600 dark:text-slate-400">{{ 'inbox.message_count'|trans({'%total%': total_messages}) }}</p>
     <a
         href="{{ filter_toggle_url }}"
         class="rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-600 dark:focus:ring-sky-400 {{ unread_only ? 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800' }}"

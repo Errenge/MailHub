@@ -140,8 +140,8 @@ Block 20). In `dev`/`test` gibt es zusätzlich einen Dev-Schnellzugang
 Prod ist die Route 404 und der Button ausgeblendet.
 
 **Umsetzung UI-Shell (Block 8):** `templates/base.html.twig` liefert Skip-Link,
-Header/Navigation (Inbox verlinkt; Konten/Suche bis zu den jeweiligen Blöcken als
-deaktivierte Platzhalter), Flash-Meldungen und genau ein `<main id="main">`.
+Header/Navigation (Inbox, Konten und Suche verlinkt; Suche ist seit Block 12
+aktiv), Flash-Meldungen und genau ein `<main id="main">`.
 Wiederverwendbare Partials: `_flash_messages`, `_empty_state`, `_pagination`,
 `_confirm_dialog` (+ Stimulus-Controller `confirm_controller.js` für
 barrierefreie Bestätigungsdialoge). UI-Texte liegen in `translations/messages.de.yaml`
@@ -155,6 +155,19 @@ merkt es lokal (`localStorage`-Key `mailhub.theme`). Ein kleines Inline-Script i
 `<head>` setzt die Klasse vor dem ersten Paint (kein Aufblitzen), `color-scheme`
 wird für Formularelemente/Scrollbars mitgeschaltet. Alle Templates, Partials und
 das Formular-Theme enthalten Dark-Varianten.
+
+**Umsetzung Suche (Block 12):** `/search` mit Suchfeld in der Navigation
+(Sidebar) und Filterformular (Konto, Ordner), Pagination 25. Die Suche nutzt
+`message.search_vector` (Trigger aus Betreff, Absender, Snippet und `body_text`,
+GIN-Index, Migration `Version20261229140000`, Konfiguration `german` – Details
+in ADR 0008). `MessageSearchService` führt feste parametrisierte
+DBAL-SQL-Abfragen mit `websearch_to_tsquery`, `ts_rank` und `ts_headline` aus
+(keine Nutzereingaben in SQL). Leere Begriffe zeigen einen Start-Hinweis,
+Begriffe über 200 Zeichen eine Meldung; Sonderzeichen/Injection-Versuche werden
+als Parameter behandelt und liefern 0 Treffer. `ts_headline`-Marker werden erst
+nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
+umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
+Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
 **Umsetzung Nachrichtendetail & Anhänge (Block 11):** `/messages/{id}` zeigt
 Header, Text- und HTML-Body sowie Anhänge; fehlende Inhalte werden einmalig per
@@ -228,3 +241,4 @@ Web, Worker und Scheduler).
 - `adr/0005-git-workflow-bis-remote.md`
 - `adr/0006-single-user.md`
 - `adr/0007-imap-library.md`
+- `adr/0008-volltextsuche.md`

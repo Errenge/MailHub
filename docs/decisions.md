@@ -243,3 +243,34 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 12 (Suche) laut Plan; Nachrichten-Aktionen
   (gelesen/ungelesen, verschieben, löschen) folgen in Block 13/14.
+
+## 2026-12-29 – Volltextsuche (ADR 0008)
+
+- **Entscheidung:** Die Suche (Block 12) nutzt PostgreSQL-Volltext mit der
+  Konfiguration `german` und einem gewichteten `search_vector` (Betreff A,
+  Absender B, Snippet C, `body_text` D), aktualisiert per Trigger und indexiert
+  per GIN-Index. Die Suchabfragen (`websearch_to_tsquery`, `ts_rank`,
+  `ts_headline`) laufen als feste, parametrisierte DBAL-SQL-Abfragen, weil DQL
+  diese PostgreSQL-Funktionen nicht abbilden kann. Details in
+  `docs/adr/0008-volltextsuche.md`.
+- **Kontext/Grund:** Der Block-12-Plan verlangt lokale Volltextsuche über
+  bereits gespeicherte Texte sowie `websearch_to_tsquery`/Parameter; deutsche
+  UI und Wortformen sprechen für `german` statt `simple`.
+- **Alternativen:** `simple`-Konfiguration (verworfen: kein deutsches Stemming);
+  DQL/Custom-DQL-Funktionen (verworfen: mehr Eigencode für gleiches Ergebnis);
+  LIKE-Suche (verworfen: langsam, kein Relevanz-Ranking/Highlighting).
+- **Konsequenzen:** Nur lokal gecachte Inhalte sind findbar (Bodies erst nach
+  dem Öffnen); `search_vector` wird per Trigger/Migration verwaltet (nicht im
+  Doctrine-Mapping); ADR 0008 dokumentiert die Entscheidung.
+
+## 2026-12-29 – Freigabe Block 12
+
+- **Entscheidung:** Block 12 (Suche: PostgreSQL-Volltext mit `german`,
+  Trigger/GIN-Index, `MessageSearchService`, Such-UI `/search` mit Filtern,
+  Pagination und sicherer Hervorhebung, ADR 0008) wurde vom Betreiber freigegeben
+  und in `main` übernommen.
+- **Kontext/Grund:** Review ohne offene Blocker nach Ergänzung des
+  Decision-Log-Eintrags; Tests auf dem Server grün (277 Tests, 1905
+  Prüfungen).
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 13 (Mail-Aktions-Service IMAP) laut Plan.

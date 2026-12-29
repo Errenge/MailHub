@@ -33,9 +33,11 @@ final class UiShellTest extends WebTestCase
         $accounts = $nav->filter('a[href="/accounts"]');
         self::assertCount(1, $accounts);
         self::assertSame('Konten', trim((string) $accounts->text()));
-        self::assertSame(1, $nav->filter('span[aria-disabled="true"]')->count());
-        self::assertStringContainsString('Suche', (string) $nav->text());
-        self::assertStringContainsString('Folgt in einem späteren Schritt', (string) $nav->text());
+        $search = $nav->filter('a[href="/search"]');
+        self::assertCount(1, $search);
+        self::assertSame('Suche', trim((string) $search->text()));
+        self::assertSame(0, $nav->filter('span[aria-disabled="true"]')->count());
+        self::assertStringNotContainsString('Folgt in einem späteren Schritt', (string) $nav->text());
 
         self::assertCount(1, $crawler->filter('form[action="/logout"]'));
         self::assertStringContainsString('Abmelden', (string) $crawler->filter('form[action="/logout"] button')->text());
@@ -77,8 +79,9 @@ final class UiShellTest extends WebTestCase
             'nav.inbox' => 'Posteingang',
             'nav.accounts' => 'Konten',
             'nav.search' => 'Suche',
-            'nav.coming_soon' => 'Folgt in einem späteren Schritt',
             'inbox.title' => 'Posteingang',
+            'search.title' => 'Suche',
+            'search.submit' => 'Suchen',
             'login.title' => 'Anmelden',
             'login.email' => 'E-Mail-Adresse',
             'login.password' => 'Passwort',

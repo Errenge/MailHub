@@ -28,6 +28,24 @@ final class FolderRepository extends ServiceEntityRepository
         return $this->findBy(['account' => $account], ['name' => 'ASC']);
     }
 
+    /**
+     * @return list<Folder>
+     */
+    public function findAllActiveOrderedByAccountAndName(): array
+    {
+        /** @var list<Folder> $result */
+        $result = $this->createQueryBuilder('f')
+            ->select('f', 'a')
+            ->join('f.account', 'a')
+            ->where('f.active = true')
+            ->orderBy('a.name', 'ASC')
+            ->addOrderBy('f.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
     public function findOneByAccountAndName(Account $account, string $name): ?Folder
     {
         return $this->findOneBy(['account' => $account, 'name' => $name]);

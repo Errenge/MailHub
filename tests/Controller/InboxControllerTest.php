@@ -164,7 +164,7 @@ final class InboxControllerTest extends WebTestCase
         $work = $this->createAccount('Work Mail', 'work@example.com');
         $inbox = $this->createFolder($work, 'INBOX', SpecialFolderRole::Inbox);
         $custom = $this->createFolder($work, 'Arbeit', SpecialFolderRole::Other);
-        $this->createMessage($work, $inbox, 1, 'Posteingang Nachricht', new \DateTimeImmutable('2026-12-29 12:00:00'));
+        $this->createMessage($work, $inbox, 1, 'Nur im Inbox-Ordner', new \DateTimeImmutable('2026-12-29 12:00:00'));
         $this->createMessage($work, $custom, 2, 'Projekt Alpha', new \DateTimeImmutable('2026-12-29 10:00:00'));
         $this->createMessage($work, $custom, 3, 'Projekt Beta', new \DateTimeImmutable('2026-12-28 10:00:00'), isRead: true);
         $this->entityManager()->flush();
@@ -177,7 +177,7 @@ final class InboxControllerTest extends WebTestCase
         self::assertStringContainsString('Konto: Work Mail', $content);
         self::assertStringContainsString('Projekt Alpha', $content);
         self::assertStringContainsString('Projekt Beta', $content);
-        self::assertStringNotContainsString('Posteingang Nachricht', $content);
+        self::assertStringNotContainsString('Nur im Inbox-Ordner', $content);
         self::assertSame('page', $crawler->filter('nav[aria-label="Postfächer und Ordner"] a[href="/folders/'.$customId.'"]')->attr('aria-current'));
         self::assertSame('page', $crawler->filter('nav[aria-label="Hauptnavigation"] a[href="/"]')->attr('aria-current'));
         self::assertCount(1, $this->link($crawler, 'section[aria-labelledby="folder-heading"]', '/', 'Zurück zum Posteingang'));
@@ -192,7 +192,7 @@ final class InboxControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/folders/'.$inbox->getId()->toRfc4122());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Posteingang');
-        self::assertStringContainsString('Posteingang Nachricht', (string) $crawler->filter('section[aria-labelledby="folder-heading"]')->text());
+        self::assertStringContainsString('Nur im Inbox-Ordner', (string) $crawler->filter('section[aria-labelledby="folder-heading"]')->text());
     }
 
     public function testEmptyStates(): void

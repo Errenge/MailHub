@@ -35,6 +35,46 @@ final class MessageRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<string> $ids
+     *
+     * @return array<string, Message> keyed by UUID
+     */
+    public function findByIds(array $ids): array
+    {
+        $uuids = [];
+
+        foreach ($ids as $id) {
+            try {
+                $uuids[] = Uuid::fromString($id);
+            } catch (\InvalidArgumentException) {
+                continue;
+            }
+        }
+
+        if ([] === $uuids) {
+            return [];
+        }
+
+        /** @var list<Message> $result */
+        $result = $this->createQueryBuilder('m')
+            ->select('m', 'a', 'f')
+            ->join('m.account', 'a')
+            ->join('m.folder', 'f')
+            ->where('m.id IN (:ids)')
+            ->setParameter('ids', $uuids)
+            ->getQuery()
+            ->getResult();
+
+        $messages = [];
+
+        foreach ($result as $message) {
+            $messages[$message->getId()->toRfc4122()] = $message;
+        }
+
+        return $messages;
+    }
+
+    /**
      * @return list<Message>
      */
     public function findWithBodyFetchedBefore(\DateTimeImmutable $cutoff): array

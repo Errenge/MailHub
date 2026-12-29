@@ -134,7 +134,8 @@ Alternativ per Kommandozeile im Container:
 - Zwischenschritt abgeschlossen: Darkmode für die bestehende UI (Systempräferenz + Umschalter im Header/Login, gespeichert in `localStorage`).
 - Block 10 abgeschlossen: Unified Inbox als Startseite, Ordneransicht, Konto-/Ungelesen-Filter, Ordner-/Konto-Navigation mit Ungelesen-Zählern, paginierte Nachrichtenliste mit Markern und Indizes.
 - Block 11 abgeschlossen: Nachrichtendetail mit sicherem HTML-Sanitizer, Lazy-Load von Body/Anhängen per IMAP, geschütztem Anhang-Download, Aufräumlogik, Cache-Cleanup-Command und Dev-Demo-Datensatz (`app:demo:seed`).
-- Nächster Schritt: Block 12 – Suche.
+- Block 12 abgeschlossen: Volltextsuche über PostgreSQL (`tsvector`/GIN, `german`-Konfiguration, Trigger), Such-UI mit Konto-/Ordner-Filter, Pagination und sicherer Trefferhervorhebung.
+- Nächster Schritt: Block 13 – Mail-Aktions-Service (IMAP).
 
 ## Anmeldung
 

@@ -10,12 +10,11 @@ nav:
     inbox: Posteingang
     accounts: Konten
     search: Suche
-    coming_soon: Folgt in einem späteren Schritt
 inbox:
     title: Posteingang
     intro: Nachrichten aus den Posteingangsordnern aller Konten.
     navigation: Postfächer und Ordner
-    message_count: 'Nachrichten: %count%'
+    message_count: 'Nachrichten: %total%'
     only_unread: Nur ungelesen
     show_all: Alle anzeigen
     unread: Ungelesen
@@ -45,6 +44,28 @@ inbox:
         unread_folder:
             title: Keine ungelesenen Nachrichten in diesem Ordner
             description: In diesem Ordner ist gerade alles gelesen.
+search:
+    title: Suche
+    intro: Durchsuche Betreff, Absender, Snippet und bereits geladene Nachrichteninhalte.
+    label: Suchbegriff
+    submit: Suchen
+    account: Konto
+    folder: Ordner
+    all_accounts: Alle Konten
+    all_folders: Alle Ordner
+    clear: Zurücksetzen
+    results: 'Treffer: %total%'
+    new_search: Neue Suche
+    body_hint: 'Hinweis: Noch nicht geöffnete Nachrichteninhalte werden erst nach dem Öffnen gefunden.'
+    error:
+        too_long: Der Suchbegriff darf höchstens 200 Zeichen lang sein.
+    empty:
+        start:
+            title: Nachrichten durchsuchen
+            description: Gib einen Suchbegriff ein, um Betreff, Absender, Snippet und bereits geladene Nachrichteninhalte zu durchsuchen.
+        no_results:
+            title: Keine Treffer
+            description: Keine Nachrichten gefunden. Prüfe die Schreibweise oder versuche einen anderen Begriff.
 message:
     back_to_folder: Zurück zum Ordner
     from: Von
@@ -54,7 +75,7 @@ message:
     html_body: HTML-Inhalt
     plain_text: Textversion anzeigen
     no_content: Keine Nachrichteninhalte vorhanden.
-    attachments: 'Anhänge (%count%)'
+    attachments: 'Anhänge (%total%)'
     attachment_fallback: Anhang
     download: Herunterladen
     load_failed: Die Nachricht konnte nicht geladen werden. Bitte versuche es später erneut.
