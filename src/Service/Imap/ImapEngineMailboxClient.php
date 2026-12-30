@@ -56,7 +56,7 @@ final readonly class ImapEngineMailboxClient implements MailboxClientInterface
 
         $session = new ImapEngineMailboxSession($this->mailboxFactory->create($account, $password));
 
-        if (DevAccount::isAllowedEnvironment($this->environment) && str_ends_with($account->getEmailAddress(), '@mailhub.test')) {
+        if (DevAccount::isAllowedEnvironment($this->environment) && str_ends_with(strtolower($account->getEmailAddress()), '@mailhub.test')) {
             return new DemoMailboxSession($session);
         }
 

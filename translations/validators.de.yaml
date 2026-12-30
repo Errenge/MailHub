@@ -17,5 +17,14 @@ account:
             password_required: Bitte gib das Passwort ein.
             password_conflict: Entferne das Häkchen „Zugangsdaten unverändert lassen“, um das Passwort zu ändern.
             password_too_long: Das Passwort darf höchstens 1024 Zeichen lang sein.
+compose:
+    form:
+        error:
+            account_required: Bitte wähle ein Konto.
+            to_required: Bitte gib mindestens einen Empfänger ein.
+            subject_required: Bitte gib einen Betreff ein.
+            subject_too_long: Der Betreff darf höchstens 500 Zeichen lang sein.
+            text_required: Bitte gib eine Nachricht ein.
+            text_too_long: Die Nachricht ist zu lang.
 'This value is not valid.': Die Eingabe ist ungültig.
 'This value is not a valid number.': Bitte gib eine gültige Zahl ein.

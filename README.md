@@ -139,7 +139,8 @@ Alternativ per Kommandozeile im Container:
 - Block 13 abgeschlossen: Mail-Aktions-Service (IMAP: Gelesen/Ungelesen, Markiert, Verschieben/Löschen mit `UID MOVE` bzw. UIDPLUS-Fallback und gezieltem `UID EXPUNGE`, Cache-/Datei-Nachführung, Konto-Lock).
 - Block 14 abgeschlossen: Aktions-UI in Liste/Suche/Detail (Gelesen/Ungelesen, Markiert mit Stern-Marker und Filter „Nur markierte“, Verschieben, Löschen mit Papierkorb-/Endgültig-Bestätigung, POST + CSRF + Rate-Limit, Flash-Meldungen, Demo-Aktionssimulation nur in `dev`/`test`).
 - Block 15 abgeschlossen: Senden-Kern + Anhang-Validierung (SMTP mit TLS-Prüfung, Text-/HTML-Alternative, Header/Threading, Anhangs-Allowlist/Größenlimits/Temp-Cleanup, Rate-Limit pro Konto, IMAP-`APPEND` in „Gesendet“ mit separatem Fehlerpfad, CLI `app:mail:send`).
-- Nächster Schritt: Block 16 – Verfassen-/Antworten-UI (inkl. Anhang-Upload).
+- Block 16 abgeschlossen: Verfassen-/Antworten-/Weiterleiten-UI inkl. Anhang-Upload/Entfernen, Validierung, CSRF, Demo-SMTP-Simulation und angepassten Upload-Limits.
+- Nächster Schritt: Block 17 – OAuth2-Kern (Google/Microsoft); Ende-zu-Ende-Test mit echten Konten folgt nach der OAuth2-Anbindung.
 
 ## Anmeldung
 
@@ -156,3 +157,4 @@ Für Browser-Tests gibt es `app:demo:seed` (nur `APP_ENV=dev`/`test`, in Prod ab
 - `docker compose exec -T php php bin/console app:demo:seed` legt bzw. ersetzt die Demo-Konten `demo.gmx@mailhub.test`, `demo.firma@mailhub.test` und `demo.fehler@mailhub.test` mit Ordnern, 11 Nachrichten (gelesen/ungelesen, mit/ohne Anhang), gecachten Bodies und zwei Demo-Anhängen an. Echte Konten bleiben unberührt; die Demo-Konten nutzen `.invalid`-Hosts und Dummy-Zugangsdaten, damit keine echten Mailserver kontaktiert werden.
 - Danach auf `/login` den Button „Als Dev-Admin anmelden“ nutzen; Startseite `/` zeigt die Unified Inbox, `/accounts` die Kontenverwaltung.
 - Aktionen (Gelesen/Ungelesen, Markiert, Verschieben, Löschen) sind für Demo-Konten in `dev`/`test` lokal testbar: die simulierte Demo-Session aktualisiert den lokalen Cache, ohne einen echten Mailserver zu kontaktieren; der Hintergrund-Sync bleibt für die `.invalid`-Hosts wirkungslos. Markierte Nachrichten erscheinen mit Stern-Marker und lassen sich über „Nur markierte“ filtern; eine Demo-Nachricht ist bereits markiert.
+- Verfassen, Antworten und Weiterleiten (inkl. Anhänge) sind über `/compose`, die Detailansicht bzw. die Hauptnavigation erreichbar; bei Demo-Konten in `dev`/`test` wird der SMTP-Versand simuliert und der lokale Formularzustand nach Erfolg verworfen. Automatisierte Tests nutzen den SMTP-Transport-Mock; für manuelle Tests steht optional der Mailpit-Container aus dem Symfony-Rezept zur Verfügung (STARTTLS benötigt dort eine eigene Zertifikatskonfiguration).

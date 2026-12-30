@@ -326,3 +326,25 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 16 (Verfassen-/Antworten-UI inkl.
   Anhang-Upload, Bestätigung, Tests) laut Plan.
+
+## 2026-12-30 – Freigabe Block 16 und Weiterbau vor End-to-End-Test
+
+- **Entscheidung:** Block 16 (Verfassen-/Antworten-/Weiterleiten-UI,
+  Anhang-Upload mit Entfernen und Validierung, CSRF, Demo-SMTP-Simulation,
+  Antworten/Weiterleiten-Links, angepasste Upload-Limits) wurde vom Betreiber
+  freigegeben und in `main` übernommen. Nach Rücksprache bauen wir zunächst
+  die nächsten Bausteine (u. a. OAuth2-Anbindung für Gmail/Outlook) weiter auf;
+  der vollständige Ende-zu-Ende-Test mit echten Konten, Postfächern und echtem
+  Mailversand erfolgt, sobald die Kontoanbindung grob vollständig steht.
+- **Kontext/Grund:** Review ohne offene Blocker/Majors; Befunde (u. a.
+  DataTransfer-Fallback, APPEND-Warnung, HTML-only-Zitate, Upload-Limits in
+  PHP/nginx) behoben und nachgeprüft; Tests auf dem Server grün (383 Tests,
+  3095 Prüfungen); bis zum echten Kontotest werden SMTP-Transport-Mock und
+  `DemoSmtpTransport` (nur `dev`/`test`) genutzt.
+- **Alternativen:** Jetzt mit Demo-/Testkonten gegen echte Provider testen
+  (verworfen: OAuth2/App-Passwörter und Kontoanbindung noch nicht vollständig,
+  hoher manueller Aufwand); sofort OAuth2 vorziehen und Zwischenblöcke
+  überspringen (verworfen: Planreihenfolge und Abhängigkeiten bleiben).
+- **Konsequenzen:** Weiter mit Block 17 (OAuth2-Kern) laut Plan; echter
+  Ende-zu-Ende-Test mit den Konten vom Betreiber folgt nach den OAuth2-Blöcken
+  bzw. sobald die Anbindung nutzbar ist.

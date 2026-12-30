@@ -59,6 +59,16 @@
                                 </a>
                             </li>
                             <li>
+                                {% set composeRoute = currentRoute in ['app_compose', 'app_message_reply', 'app_message_forward'] %}
+                                <a
+                                    href="{{ path('app_compose') }}"
+                                    class="block rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus:ring-sky-400 {{ composeRoute ? 'bg-slate-100 text-sky-800 dark:bg-slate-800 dark:text-sky-300' : '' }}"
+                                    {% if composeRoute %}aria-current="page"{% endif %}
+                                >
+                                    {{ 'nav.compose'|trans }}
+                                </a>
+                            </li>
+                            <li>
                                 {% set accountsRoute = currentRoute in ['app_accounts_index', 'app_account_new', 'app_account_edit'] %}
                                 <a
                                     href="{{ path('app_accounts_index') }}"

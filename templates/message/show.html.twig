@@ -18,12 +18,28 @@
         </aside>
 
         <article class="min-w-0 flex-1 space-y-4" aria-labelledby="message-heading">
-            <a
-                href="{{ path('app_folder_show', {id: folder.id.toRfc4122()}) }}"
-                class="inline-flex items-center rounded px-1 py-0.5 text-sm font-medium text-sky-700 hover:underline focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-sky-400 dark:focus:ring-sky-400"
-            >
-                ← {{ 'message.back_to_folder'|trans }}
-            </a>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <a
+                    href="{{ path('app_folder_show', {id: folder.id.toRfc4122()}) }}"
+                    class="inline-flex items-center rounded px-1 py-0.5 text-sm font-medium text-sky-700 hover:underline focus:outline-none focus:ring-2 focus:ring-sky-600 dark:text-sky-400 dark:focus:ring-sky-400"
+                >
+                    ← {{ 'message.back_to_folder'|trans }}
+                </a>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a
+                        href="{{ path('app_message_reply', {id: message.id.toRfc4122()}) }}"
+                        class="inline-flex h-8 shrink-0 items-center rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
+                    >
+                        {{ 'message.reply'|trans }}
+                    </a>
+                    <a
+                        href="{{ path('app_message_forward', {id: message.id.toRfc4122()}) }}"
+                        class="inline-flex h-8 shrink-0 items-center rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
+                    >
+                        {{ 'message.forward'|trans }}
+                    </a>
+                </div>
+            </div>
 
             {% if load_error %}
                 <div role="alert" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">

@@ -21,6 +21,7 @@ final readonly class MessageContentLoader
         private AttachmentStorage $attachmentStorage,
         private AttachmentFilenameSanitizer $filenameSanitizer,
         private MessageHtmlSanitizer $htmlSanitizer,
+        private MailHtmlBuilder $htmlBuilder,
     ) {
     }
 
@@ -69,8 +70,7 @@ final readonly class MessageContentLoader
             $bodyText = $remoteMessage->text;
 
             if ((null === $bodyText || '' === trim($bodyText)) && null !== $sanitizedHtml) {
-                $derived = html_entity_decode(strip_tags($sanitizedHtml), \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-                $derived = preg_replace('/\s+/u', ' ', trim($derived)) ?? trim($derived);
+                $derived = $this->htmlBuilder->plainTextFromHtml($sanitizedHtml);
                 $bodyText = '' !== $derived ? $derived : null;
             }
 

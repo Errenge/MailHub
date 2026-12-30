@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-3xl">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">{{ heading }}</h1>
+        <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">{{ intro }}</p>
+
+        <div class="mt-6">
+            {% if form is null %}
+                {% include '_empty_state.html.twig' with {
+                    title: 'compose.empty.no_accounts.title'|trans,
+                    description: 'compose.empty.no_accounts.description'|trans,
+                    action_label: 'compose.empty.no_accounts.action'|trans,
+                    action_url: path('app_account_new'),
+                } only %}
+            {% else %}
+                {% include 'compose/_form.html.twig' with {
+                    form: form,
+                    submit_label: submit_label,
+                    cancel_url: cancel_url,
+                } only %}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

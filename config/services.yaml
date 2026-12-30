@@ -30,6 +30,9 @@ services:
             $environment: '%kernel.environment%'
 
     App\Service\Mail\SmtpTransportFactoryInterface: '@App\Service\Mail\SmtpTransportFactory'
+    App\Service\Mail\SmtpTransportFactory:
+        arguments:
+            $environment: '%kernel.environment%'
 
     App\Service\Mail\Attachment\MailAttachmentValidator:
         arguments:

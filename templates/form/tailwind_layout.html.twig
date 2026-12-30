@@ -19,6 +19,11 @@
     {{ parent() }}
 {% endblock %}
 
+{% block textarea_widget %}
+    {% set attr = attr|merge({'class': ((attr.class|default('')) ~ ' mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-400 dark:focus:ring-sky-400')|trim}) %}
+    {{ parent() }}
+{% endblock %}
+
 {% block checkbox_widget %}
     {% set attr = attr|merge({'class': ((attr.class|default('')) ~ ' h-4 w-4 rounded border-slate-300 text-sky-700 focus:ring-sky-600 dark:border-slate-600 dark:bg-slate-900 dark:text-sky-400 dark:focus:ring-sky-400')|trim}) %}
     {{ parent() }}

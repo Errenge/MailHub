@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
+use App\Dev\DevAccount;
 use App\Entity\Account;
 use App\Enum\TlsMode;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
@@ -14,6 +15,7 @@ final readonly class SmtpTransportFactory implements SmtpTransportFactoryInterfa
 {
     public function __construct(
         private int $timeoutSeconds = 15,
+        private string $environment = 'prod',
     ) {
         if ($timeoutSeconds < 1) {
             throw new \InvalidArgumentException('Timeout must be at least 1 second.');
@@ -22,6 +24,10 @@ final readonly class SmtpTransportFactory implements SmtpTransportFactoryInterfa
 
     public function create(Account $account, #[\SensitiveParameter] string $password): TransportInterface
     {
+        if (DevAccount::isAllowedEnvironment($this->environment) && str_ends_with(strtolower($account->getEmailAddress()), '@mailhub.test')) {
+            return new DemoSmtpTransport();
+        }
+
         $implicitTls = TlsMode::Implicit === $account->getSmtpTlsMode();
         $transport = new EsmtpTransport(
             $account->getSmtpHost(),

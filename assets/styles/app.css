@@ -14,6 +14,7 @@ html.dark {
 /* Source directories for Tailwind v4 utility class detection */
 @source "../../templates";
 @source "../../assets";
+@source "../../src";
 
 /* Sanitized email HTML */
 .message-html {

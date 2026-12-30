@@ -14,5 +14,6 @@ RUN apk add --no-cache \
     && rm -rf /var/cache/apk/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY mailhub.ini /usr/local/etc/php/conf.d/zz-mailhub.ini
 
 WORKDIR /app

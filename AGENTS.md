@@ -122,7 +122,12 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Allowlist/Größenlimits/Temp-Cleanup, Rate-Limit pro Konto, IMAP-`APPEND`
   mit separatem Fehlerpfad, CLI `app:mail:send`, `symfony/mailer`/`symfony/mime`);
   Tests; freigegeben und in `main`.
-- **Nächster Block 16:** Verfassen-/Antworten-UI (inkl. Anhang-Upload).
+- **Block 16 (2026-12-30):** Verfassen-/Antworten-/Weiterleiten-UI
+  (`/compose`, `/messages/{id}/reply|forward`, Anhang-Upload mit Entfernen und
+  Validierung, CSRF, Fehler-/Erfolgs-Flash, APPEND-Warnung, Demo-SMTP-
+  Simulation in `dev`/`test`, PHP/nginx-Upload-Limits); Tests; freigegeben und
+  in `main`. End-to-End-Test mit echten Konten folgt nach OAuth2-Anbindung.
+- **Nächster Block 17:** OAuth2-Kern (Google/Microsoft).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

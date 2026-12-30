@@ -169,6 +169,31 @@ nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
 umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
 Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
+**Umsetzung Verfassen/Antworten-UI (Block 16):** `ComposeController` bietet
+`/compose` (neue Mail), `/messages/{id}/reply` und `/messages/{id}/forward`
+(GET zeigt das Formular, POST sendet; Symfony Form `compose` mit CSRF).
+Felder: Kontoauswahl, An/CC/BCC (Adresslisten-Parser beachtet Anzeigenamen in
+Anführungszeichen), Betreff, Text und mehrere Anhänge (`FileType`). Anhänge
+werden clientseitig über den Stimulus-Controller `compose-attachments`
+aufgelistet und können vor dem Senden entfernt werden; serverseitig prüft
+`MailAttachmentValidator`/`MailSendService` Typ, Größe und Gesamtlimit.
+Antworten übernimmt Reply-To (falls vorhanden, sonst Absender) als Empfänger,
+setzt Betreff-Präfix `Re:`/`AW:` ohne Doppelung, zitiert die Originalnachricht
+und übergibt `In-Reply-To`/`References`; Weiterleiten erzeugt Betreff-Präfix
+`Fwd:`/`WG:` und einen Kopfblock mit Originaltext. Entwürfe bleiben nur im
+Formularzustand (keine IMAP-Draft-Persistenz); Constraint-Fehler kommen aus
+`translations/validators.de.yaml`, Versand-/APPEND-Fehler werden über
+`AccountErrorMessageResolver` in deutsche Formularfehler bzw. Flash-Meldungen
+übersetzt; nach Erfolg Redirect zur Inbox, APPEND-Fehler als separate Warnung.
+Detailansicht enthält „Antworten“/„Weiterleiten“-Links, die Hauptnavigation
+„Verfassen“. In `dev`/`test` liefert `SmtpTransportFactory` für
+`@mailhub.test`-Konten `DemoSmtpTransport`, damit die Demo-Vorschau ohne echten
+SMTP-Server testbar ist (Produktion unverändert). Automatisierte Tests nutzen
+den SMTP-Transport-Mock; der lokale Mailpit-Container (aus dem
+Symfony-Mailer-Rezept, `docker-compose.override.yml` ist nicht im Repo) kann
+optional für manuelle Tests mit eigener STARTTLS-Zertifikatskonfiguration
+genutzt werden – die Produktions-TLS-Prüfung wird dafür nicht abgeschwächt.
+
 **Umsetzung Senden-Kern (Block 15):** `SmtpTransportFactory` erstellt pro
 Konto einen `EsmtpTransport` (implizites TLS oder STARTTLS mit
 `requireTls`, Zertifikatsprüfung `verify_peer`/`verify_peer_name`, Timeout
@@ -181,7 +206,10 @@ Anhängen und prüft das Gesamtgrößenlimit vor dem Versand. Anhänge werden ü
 eine Allowlist aus Dateiendung **und** per `finfo` erkanntem MIME-Typ geprüft
 (kein SVG/HTML/JS, keine ausführbaren/aktiven Typen; leere Dateien abgelehnt;
 OOXML-/ODF-Container werden bei generischem ZIP-MIME zusätzlich über ihre
-Container-Struktur geprüft), auf Einzel- und Gesamtgröße begrenzt, unter
+Container-Struktur geprüft), auf Einzel- und Gesamtgröße begrenzt (dafür sind
+PHP `upload_max_filesize`/`post_max_size`/`memory_limit` in
+`docker/php/mailhub.ini` und nginx `client_max_body_size` auf 16/32 MB/256 MB
+bzw. 32 MB angepasst), unter
 `var/mail-attachments/` mit Zufallsnamen zwischengespeichert und im `finally`
 nach Versand/Fehler wieder gelöscht. `app:cache:cleanup` entfernt zusätzlich
 verwaiste Dateien aus `var/mail-attachments/`, die älter als eine Stunde sind

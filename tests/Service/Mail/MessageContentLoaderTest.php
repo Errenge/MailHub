@@ -126,6 +126,27 @@ final class MessageContentLoaderTest extends KernelTestCase
         self::assertStringNotContainsString('bad()', (string) $reloaded->getBodyHtml());
     }
 
+    public function testLoadPreservesParagraphBreaksInDerivedText(): void
+    {
+        $message = $this->createMessage();
+        $session = new FakeMailboxSession();
+        $session->setRemoteMessage('INBOX', 7, new RemoteMessage(
+            text: null,
+            html: '<p>Erster Absatz</p><p>Zweiter Absatz</p>',
+            attachments: [],
+        ));
+        self::getContainer()->set(ImapEngineMailboxClient::class, new FakeMailboxClient(session: $session));
+        $loader = $this->loader();
+
+        $loader->load($message);
+
+        $this->entityManager->clear();
+        $reloaded = self::getContainer()->get(MessageRepository::class)->findOneById($message->getId()->toRfc4122());
+        self::assertInstanceOf(Message::class, $reloaded);
+        self::assertSame("Erster Absatz\n\nZweiter Absatz", $reloaded->getBodyText());
+        self::assertSame('Erster Absatz Zweiter Absatz', $reloaded->getSnippet());
+    }
+
     public function testLoadFailureLeavesMessageUncachedAndCreatesNoFilesOrAttachments(): void
     {
         $message = $this->createMessage();

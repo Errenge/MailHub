@@ -8,6 +8,7 @@ theme:
 nav:
     main: Hauptnavigation
     inbox: Posteingang
+    compose: Verfassen
     accounts: Konten
     search: Suche
 inbox:
@@ -82,6 +83,8 @@ search:
             description: Keine Nachrichten gefunden. Prüfe die Schreibweise oder versuche einen anderen Begriff.
 message:
     back_to_folder: Zurück zum Ordner
+    reply: Antworten
+    forward: Weiterleiten
     from: Von
     to: An
     cc: CC
@@ -124,6 +127,55 @@ message:
             deleted_permanently: Nachricht endgültig gelöscht.
             failed: 'Die Aktion konnte nicht ausgeführt werden: %reason%'
             rate_limited: Zu viele Aktionen. Bitte versuche es in einer Minute erneut.
+compose:
+    title:
+        new: Neue E-Mail
+        reply: Antworten
+        forward: Weiterleiten
+    intro:
+        new: Schreibe eine neue Nachricht über eines deiner Konten.
+        reply: 'Antworte auf „%subject%“.'
+        forward: 'Leite „%subject%“ weiter.'
+    subject_prefix:
+        reply: 'Re: '
+        forward: 'Fwd: '
+    form:
+        account: Konto
+        to: An
+        cc: CC
+        bcc: BCC
+        subject: Betreff
+        text: Nachricht
+        attachments: Anhänge
+        attachments_help: 'Erlaubte Typen: PDF, Text/CSV/Markdown, ICS, Bilder (JPG/PNG/GIF/WebP), Office/OpenDocument und ZIP; Limits laut Konfiguration (Standard: 10 MiB pro Datei, 25 MiB gesamt).'
+        addresses_help: 'Mehrere Adressen mit Komma trennen; Anzeigenamen wie "Name <adresse>" sind erlaubt.'
+        submit: Senden
+        reply_submit: Antwort senden
+        forward_submit: Weiterleiten
+        cancel: Abbrechen
+        error:
+            upload_failed: Mindestens ein Anhang konnte nicht hochgeladen werden.
+            send_failed: Die E-Mail konnte nicht gesendet werden.
+    attachments:
+        remove: Entfernen
+        remove_file: 'Datei entfernen: %name%'
+    quote:
+        reply_intro: 'Am %date% schrieb %sender%:'
+        forward_header: '---------- Weitergeleitete Nachricht ----------'
+        forward_from: 'Von: %value%'
+        forward_date: 'Datum: %value%'
+        forward_subject: 'Betreff: %value%'
+        forward_to: 'An: %value%'
+    flash:
+        sent: E-Mail wurde gesendet.
+        sent_append_failed: 'E-Mail wurde gesendet, konnte aber nicht im Gesendet-Ordner gespeichert werden: %reason%'
+    warning:
+        body_not_loaded: Der Originaltext konnte nicht geladen werden; die Nachricht enthält daher kein Zitat.
+    empty:
+        no_accounts:
+            title: Noch keine Konten
+            description: Lege zuerst ein E-Mail-Konto an, um Nachrichten zu senden.
+            action: Konto hinzufügen
 login:
     title: Anmelden
     email: E-Mail-Adresse
@@ -274,9 +326,10 @@ account:
         MAIL_SEND_MESSAGE_TOO_LARGE: Die E-Mail überschreitet das Gesamtgrößenlimit.
         MAIL_SEND_RATE_LIMITED: Zu viele E-Mails für dieses Konto in kurzer Zeit. Bitte versuche es später erneut.
         MAIL_SEND_SMTP_FAILED: Die E-Mail konnte nicht über den Mailserver versendet werden. Bitte Server und Zugangsdaten prüfen.
-        MAIL_SEND_SENT_FOLDER_NOT_FOUND: Die E-Mail wurde versendet, aber kein Gesendet-Ordner zum Speichern gefunden.
-        MAIL_SEND_SENT_FOLDER_LOOKUP_FAILED: Die E-Mail wurde versendet, aber der Gesendet-Ordner konnte nicht ermittelt werden.
-        IMAP_APPEND_FAILED: Die E-Mail wurde versendet, konnte aber nicht im Gesendet-Ordner gespeichert werden.
+        MAIL_SEND_FAILED: Die E-Mail konnte nicht gesendet werden.
+        MAIL_SEND_SENT_FOLDER_NOT_FOUND: Kein Gesendet-Ordner gefunden.
+        MAIL_SEND_SENT_FOLDER_LOOKUP_FAILED: Gesendet-Ordner konnte nicht ermittelt werden.
+        IMAP_APPEND_FAILED: Die Kopie wurde vom Mailserver nicht angenommen.
         MAIL_ATTACHMENT_INVALID_NAME: Mindestens ein Anhangsname ist ungültig.
         MAIL_ATTACHMENT_EMPTY: Leere Anhänge werden nicht unterstützt.
         MAIL_ATTACHMENT_NOT_READABLE: Mindestens ein Anhang konnte nicht gelesen werden.

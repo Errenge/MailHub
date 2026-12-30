@@ -7,6 +7,7 @@ namespace App\Tests\Service\Mail;
 use App\Entity\Account;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
+use App\Service\Mail\DemoSmtpTransport;
 use App\Service\Mail\SmtpTransportFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
@@ -55,6 +56,22 @@ final class SmtpTransportFactoryTest extends TestCase
         self::assertSame(5.0, $stream->getTimeout());
     }
 
+    public function testUsesDemoTransportOnlyForDemoAccountsInDevAndTest(): void
+    {
+        $demoAccount = $this->createAccount(TlsMode::Starttls, 587, 'demo.gmx@mailhub.test');
+        $regularAccount = $this->createAccount(TlsMode::Starttls, 587, 'user@example.com');
+
+        $devFactory = new SmtpTransportFactory(15, 'dev');
+        self::assertInstanceOf(DemoSmtpTransport::class, $devFactory->create($demoAccount, 'secret'));
+        self::assertInstanceOf(EsmtpTransport::class, $devFactory->create($regularAccount, 'secret'));
+
+        $testFactory = new SmtpTransportFactory(15, 'test');
+        self::assertInstanceOf(DemoSmtpTransport::class, $testFactory->create($demoAccount, 'secret'));
+
+        $prodFactory = new SmtpTransportFactory(15, 'prod');
+        self::assertInstanceOf(EsmtpTransport::class, $prodFactory->create($demoAccount, 'secret'));
+    }
+
     /**
      * @return iterable<string, array{0: int}>
      */
@@ -71,11 +88,11 @@ final class SmtpTransportFactoryTest extends TestCase
         new SmtpTransportFactory($timeout);
     }
 
-    private function createAccount(TlsMode $tlsMode, int $port): Account
+    private function createAccount(TlsMode $tlsMode, int $port, string $emailAddress = 'user@example.com'): Account
     {
         return new Account(
             name: 'Work Mail',
-            emailAddress: 'user@example.com',
+            emailAddress: $emailAddress,
             provider: MailProvider::Custom,
             imapHost: 'imap.example.com',
             imapPort: 993,
