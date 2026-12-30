@@ -38,6 +38,8 @@ final class AccountTest extends TestCase
         self::assertNull($account->getEncryptedAccessToken());
         self::assertNull($account->getEncryptedRefreshToken());
         self::assertNull($account->getTokenExpiresAt());
+        self::assertSame(0, $account->getTokenRefreshFailureCount());
+        self::assertNull($account->getTokenRefreshRetryAt());
         self::assertNull($account->getLastSyncedAt());
         self::assertNull($account->getLastSyncError());
         self::assertSame($createdAt, $account->getCreatedAt());
@@ -59,6 +61,8 @@ final class AccountTest extends TestCase
         $account->setEncryptedAccessToken('encrypted-access');
         $account->setEncryptedRefreshToken('encrypted-refresh');
         $account->setTokenExpiresAt(new \DateTimeImmutable('+1 hour'));
+        $account->setTokenRefreshFailureCount(3);
+        $account->setTokenRefreshRetryAt(new \DateTimeImmutable('+5 minutes'));
 
         $account->clearCredentials();
 
@@ -66,6 +70,8 @@ final class AccountTest extends TestCase
         self::assertNull($account->getEncryptedAccessToken());
         self::assertNull($account->getEncryptedRefreshToken());
         self::assertNull($account->getTokenExpiresAt());
+        self::assertSame(0, $account->getTokenRefreshFailureCount());
+        self::assertNull($account->getTokenRefreshRetryAt());
     }
 
     public function testSettingSameAuthTypeKeepsCredentials(): void
@@ -76,6 +82,33 @@ final class AccountTest extends TestCase
         $account->setAuthType(AuthType::Password);
 
         self::assertSame('encrypted-password', $account->getEncryptedPassword());
+    }
+
+    public function testSwitchingAuthTypeClearsCredentialsAndRefreshState(): void
+    {
+        $account = $this->createAccount();
+        $account->setEncryptedPassword('encrypted-password');
+        $account->setEncryptedAccessToken('encrypted-access');
+        $account->setEncryptedRefreshToken('encrypted-refresh');
+        $account->setTokenExpiresAt(new \DateTimeImmutable('+1 hour'));
+        $account->setTokenRefreshFailureCount(2);
+        $account->setTokenRefreshRetryAt(new \DateTimeImmutable('+5 minutes'));
+
+        $account->setAuthType(AuthType::OAuth2);
+
+        self::assertSame(AuthType::OAuth2, $account->getAuthType());
+        self::assertNull($account->getEncryptedPassword());
+        self::assertNull($account->getEncryptedAccessToken());
+        self::assertNull($account->getEncryptedRefreshToken());
+        self::assertNull($account->getTokenExpiresAt());
+        self::assertSame(0, $account->getTokenRefreshFailureCount());
+        self::assertNull($account->getTokenRefreshRetryAt());
+    }
+
+    public function testRejectsNegativeTokenRefreshFailureCount(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->createAccount()->setTokenRefreshFailureCount(-1);
     }
 
     public function testDebugInfoDoesNotExposeEncryptedCredentials(): void

@@ -127,7 +127,14 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Validierung, CSRF, Fehler-/Erfolgs-Flash, APPEND-Warnung, Demo-SMTP-
   Simulation in `dev`/`test`, PHP/nginx-Upload-Limits); Tests; freigegeben und
   in `main`. End-to-End-Test mit echten Konten folgt nach OAuth2-Anbindung.
-- **Nächster Block 17:** OAuth2-Kern (Google/Microsoft).
+- **Block 17 (2026-12-30):** OAuth2-Kern (Google/Microsoft): Provider-
+  Konfiguration (Scopes, Tenant, Env, Redirect-Validierung, ADR 0009), Flow mit
+  PKCE `S256` und session-gebundenem einmaligem `state`, verschlüsselte Tokens,
+  Cross-Process-Refresh-Lock (PostgreSQL) mit Double-Check, persistiertes
+  exponentielles Backoff, `invalid_grant` → `disconnected`,
+  `storeInitialTokens` unter Lock, Tests mit gemocktem HTTP-Client; freigegeben
+  und in `main`.
+- **Nächster Block 18:** OAuth2-UI + Integration in IMAP/SMTP (XOAUTH2).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

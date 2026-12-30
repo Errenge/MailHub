@@ -135,7 +135,6 @@ final readonly class MailSendService
 
     private function resolvePassword(Account $account): string
     {
-        // @phpstan-ignore notIdentical.alwaysFalse (future auth types such as OAuth2 need their own SMTP auth flow)
         if (AuthType::Password !== $account->getAuthType()) {
             throw new MailSendException('Unsupported authentication type.', 'MAIL_SEND_AUTH_TYPE_UNSUPPORTED');
         }

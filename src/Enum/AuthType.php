@@ -7,4 +7,5 @@ namespace App\Enum;
 enum AuthType: string
 {
     case Password = 'password';
+    case OAuth2 = 'oauth2';
 }

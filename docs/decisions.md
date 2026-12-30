@@ -348,3 +348,24 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Konsequenzen:** Weiter mit Block 17 (OAuth2-Kern) laut Plan; echter
   Ende-zu-Ende-Test mit den Konten vom Betreiber folgt nach den OAuth2-Blöcken
   bzw. sobald die Anbindung nutzbar ist.
+
+## 2026-12-30 – Freigabe Block 17
+
+- **Entscheidung:** Block 17 (OAuth2-Kern für Google/Microsoft:
+  Provider-Konfiguration inkl. Scopes/Tenant/Env/Redirect-Validierung, ADR 0009;
+  Authorization-Code-Flow mit PKCE `S256` und session-gebundenem einmaligem
+  `state`; verschlüsselte Token-Speicherung; Cross-Process-Refresh-Lock auf
+  PostgreSQL-Advisory-Locks mit Double-Check; persistiertes exponentielles
+  Backoff; `invalid_grant` → Konto `disconnected` ohne Endlos-Retry;
+  `storeInitialTokens` unter demselben Lock; Tests mit gemocktem HTTP-Client)
+  wurde vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Review-Agent ohne Blocker/Majors/Minors/Nits nach
+  Nachbesserungen (u. a. Locking von `storeInitialTokens`, Cross-Connection-
+  Lock-Test, leere Redirect-URI-Platzhalter in `.env`, IPv6-localhost,
+  `__debugInfo` ohne Secrets, explizite TLS-Optionen, zusätzliche Fehlerpfad-
+  Tests); Tests auf dem Server grün (449 Tests, 3398 Prüfungen); `composer
+  audit` sauber; Demo-Daten neu eingespielt.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 18 (OAuth2-UI + Integration in IMAP/SMTP
+  per XOAUTH2) laut Plan; echte OAuth-Client-Werte folgen in `.env.local` bzw.
+  Server-Env, wenn Gmail-/Outlook-Konten verbunden werden.

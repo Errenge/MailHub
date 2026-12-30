@@ -37,7 +37,6 @@ final readonly class ImapEngineMailboxClient implements MailboxClientInterface
 
     public function openSession(Account $account): MailboxSessionInterface
     {
-        // @phpstan-ignore notIdentical.alwaysFalse (future auth types such as OAuth2 need their own flow)
         if (AuthType::Password !== $account->getAuthType()) {
             throw new ImapAuthenticationException('Unsupported authentication type.', 'IMAP_AUTH_TYPE_UNSUPPORTED');
         }

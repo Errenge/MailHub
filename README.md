@@ -63,6 +63,14 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
    APP_SECRET=<zufälliger-hex-wert>
    APP_ENCRYPTION_KEY=<base64-kodierte-32-bytes>
    DATABASE_URL="postgresql://mailhub:<lokales-passwort>@db:5432/mailhub?serverVersion=17&charset=utf8"
+   # Optional OAuth2 (nur für Gmail-/Outlook-Konten; Redirect-URIs exakt beim Anbieter registrieren):
+   OAUTH_GOOGLE_CLIENT_ID=<google-client-id>
+   OAUTH_GOOGLE_CLIENT_SECRET=<google-client-secret>
+   OAUTH_GOOGLE_REDIRECT_URI=http://127.0.0.1:8081/oauth/callback/google
+   OAUTH_MICROSOFT_CLIENT_ID=<microsoft-client-id>
+   OAUTH_MICROSOFT_CLIENT_SECRET=<microsoft-client-secret>
+   OAUTH_MICROSOFT_REDIRECT_URI=http://127.0.0.1:8081/oauth/callback/microsoft
+   OAUTH_MICROSOFT_TENANT=common
    ```
 5. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
 6. Datenbank-Migrationen ausführen: `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction`
@@ -140,7 +148,8 @@ Alternativ per Kommandozeile im Container:
 - Block 14 abgeschlossen: Aktions-UI in Liste/Suche/Detail (Gelesen/Ungelesen, Markiert mit Stern-Marker und Filter „Nur markierte“, Verschieben, Löschen mit Papierkorb-/Endgültig-Bestätigung, POST + CSRF + Rate-Limit, Flash-Meldungen, Demo-Aktionssimulation nur in `dev`/`test`).
 - Block 15 abgeschlossen: Senden-Kern + Anhang-Validierung (SMTP mit TLS-Prüfung, Text-/HTML-Alternative, Header/Threading, Anhangs-Allowlist/Größenlimits/Temp-Cleanup, Rate-Limit pro Konto, IMAP-`APPEND` in „Gesendet“ mit separatem Fehlerpfad, CLI `app:mail:send`).
 - Block 16 abgeschlossen: Verfassen-/Antworten-/Weiterleiten-UI inkl. Anhang-Upload/Entfernen, Validierung, CSRF, Demo-SMTP-Simulation und angepassten Upload-Limits.
-- Nächster Schritt: Block 17 – OAuth2-Kern (Google/Microsoft); Ende-zu-Ende-Test mit echten Konten folgt nach der OAuth2-Anbindung.
+- Block 17 abgeschlossen: OAuth2-Kern für Google/Microsoft (Provider-Konfiguration, PKCE/State-Flow, verschlüsselte Tokens, Cross-Process-Refresh-Lock, Backoff, `invalid_grant`-Behandlung, ADR 0009).
+- Nächster Schritt: Block 18 – OAuth2-UI + Integration in IMAP/SMTP (XOAUTH2).
 
 ## Anmeldung
 

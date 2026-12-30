@@ -194,6 +194,31 @@ Symfony-Mailer-Rezept, `docker-compose.override.yml` ist nicht im Repo) kann
 optional für manuelle Tests mit eigener STARTTLS-Zertifikatskonfiguration
 genutzt werden – die Produktions-TLS-Prüfung wird dafür nicht abgeschwächt.
 
+**Umsetzung OAuth2-Kern (Block 17):** `OAuthProviderConfigProvider` baut die
+Provider-Konfiguration für Google (`https://mail.google.com/`, `access_type=offline`,
+`prompt=consent`) und Microsoft (`offline_access`,
+`https://outlook.office.com/IMAP.AccessAsUser.All`,
+`https://outlook.office.com/SMTP.Send`, Tenant über `OAUTH_MICROSOFT_TENANT`)
+aus Env-Werten; Client-IDs/Secrets/Redirect-URIs liegen nur in `.env.local` bzw.
+Server-Env (ADR 0009). `league/oauth2-client` `^2.10` übernimmt den
+Authorization-Code-Flow mit PKCE `S256` und Refresh-Grant; die HTTP-Aufrufe
+laufen über `OAuthHttpClientAdapter` auf `symfony/http-client` (Timeout 15 s,
+keine Redirects, TLS-Prüfung bleibt aktiv) und sind in Tests gemockt.
+`OAuthFlowService` + `SessionOAuthStateStorage` erzeugen eine zufällige
+Autorisierungs-URL mit session-gebundenem, einmaligem `state` (TTL 10 min) und
+PKCE-Verifier; Callback-Fehler werden generisch gemappt (Zugriff verweigert,
+ungültiger/abgelaufener State, ungültiger/abgelaufener Code). `OAuthTokenService`
+speichert Access-/Refresh-Token verschlüsselt über `EncryptionService`,
+refresht ablaufende Tokens unter dem cross-process PostgreSQL-Advisory-Lock
+`OAuthTokenRefreshLock` (Double-Check nach Lock-Erwerb), persistiert
+exponentielles Backoff (`token_refresh_failure_count`, `token_refresh_retry_at`,
+30 s bis 900 s) für transiente Fehler und markiert das Konto bei `invalid_grant`
+als `disconnected` mit `OAUTH_RECONNECT_REQUIRED` (Token-Spalten gelöscht, kein
+Endlos-Retry). Logs/Queue enthalten keine Tokens, Codes oder Provider-Fehlertexte;
+`limiter.oauth_callback` (20/min) ist für Block 18 vorbereitet. `AuthType` kennt
+`oauth2`, `MailProvider` `gmail`/`outlook` (Defaults für IMAP/SMTP); die
+IMAP-/SMTP-Nutzung per XOAUTH2 folgt in Block 18.
+
 **Umsetzung Senden-Kern (Block 15):** `SmtpTransportFactory` erstellt pro
 Konto einen `EsmtpTransport` (implizites TLS oder STARTTLS mit
 `requireTls`, Zertifikatsprüfung `verify_peer`/`verify_peer_name`, Timeout
@@ -360,3 +385,4 @@ Web, Worker und Scheduler).
 - `adr/0006-single-user.md`
 - `adr/0007-imap-library.md`
 - `adr/0008-volltextsuche.md`
+- `adr/0009-oauth2-lib-scopes-tenant.md`

@@ -63,6 +63,12 @@ class Account
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $tokenExpiresAt = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $tokenRefreshFailureCount = 0;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $tokenRefreshRetryAt = null;
+
     #[ORM\Column(length: 20, enumType: AccountStatus::class)]
     private AccountStatus $status;
 
@@ -230,7 +236,6 @@ class Account
 
     public function setAuthType(AuthType $authType): void
     {
-        // @phpstan-ignore notIdentical.alwaysFalse (future auth types such as OAuth2 must clear old credentials)
         if ($this->authType !== $authType) {
             $this->authType = $authType;
             $this->clearCredentials();
@@ -280,6 +285,32 @@ class Account
     public function setTokenExpiresAt(?\DateTimeImmutable $tokenExpiresAt): void
     {
         $this->tokenExpiresAt = $tokenExpiresAt;
+        $this->touch();
+    }
+
+    public function getTokenRefreshFailureCount(): int
+    {
+        return $this->tokenRefreshFailureCount;
+    }
+
+    public function setTokenRefreshFailureCount(int $tokenRefreshFailureCount): void
+    {
+        if ($tokenRefreshFailureCount < 0) {
+            throw new \InvalidArgumentException('Token refresh failure count must not be negative.');
+        }
+
+        $this->tokenRefreshFailureCount = $tokenRefreshFailureCount;
+        $this->touch();
+    }
+
+    public function getTokenRefreshRetryAt(): ?\DateTimeImmutable
+    {
+        return $this->tokenRefreshRetryAt;
+    }
+
+    public function setTokenRefreshRetryAt(?\DateTimeImmutable $tokenRefreshRetryAt): void
+    {
+        $this->tokenRefreshRetryAt = $tokenRefreshRetryAt;
         $this->touch();
     }
 
@@ -336,6 +367,8 @@ class Account
         $this->encryptedAccessToken = null;
         $this->encryptedRefreshToken = null;
         $this->tokenExpiresAt = null;
+        $this->tokenRefreshFailureCount = 0;
+        $this->tokenRefreshRetryAt = null;
         $this->touch();
     }
 

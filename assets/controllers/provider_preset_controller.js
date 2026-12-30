@@ -17,6 +17,22 @@ const PRESETS = {
         smtpPort: '587',
         smtpTlsMode: 'starttls',
     },
+    gmail: {
+        imapHost: 'imap.gmail.com',
+        imapPort: '993',
+        imapTlsMode: 'implicit',
+        smtpHost: 'smtp.gmail.com',
+        smtpPort: '587',
+        smtpTlsMode: 'starttls',
+    },
+    outlook: {
+        imapHost: 'outlook.office365.com',
+        imapPort: '993',
+        imapTlsMode: 'implicit',
+        smtpHost: 'smtp.office365.com',
+        smtpPort: '587',
+        smtpTlsMode: 'starttls',
+    },
 };
 
 export default class extends Controller {

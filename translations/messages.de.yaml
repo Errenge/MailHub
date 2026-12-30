@@ -212,6 +212,8 @@ account:
     provider:
         gmx: GMX
         custom: Eigene Domain
+        gmail: Gmail
+        outlook: Outlook
     tls:
         implicit: SSL/TLS (implizit)
         starttls: STARTTLS
@@ -267,7 +269,7 @@ account:
         keep_credentials_help: Aktiviert lassen, um das gespeicherte Passwort zu behalten.
         submit_create: Konto speichern
         submit_edit: Änderungen speichern
-        hint_presets: Bei GMX werden Server, Ports und Verschlüsselung passend vorbelegt; bei eigener Domain kannst du sie frei eintragen.
+        hint_presets: Bei GMX, Gmail und Outlook werden Server, Ports und Verschlüsselung passend vorbelegt; bei eigener Domain kannst du sie frei eintragen.
     flash:
         created: 'Konto „%name%“ wurde angelegt.'
         updated: 'Konto „%name%“ wurde aktualisiert.'
@@ -339,3 +341,11 @@ account:
         MAIL_ATTACHMENT_STORE_FAILED: Mindestens ein Anhang konnte nicht zwischengespeichert werden.
         MESSAGE_CONTENT_STORE_FAILED: Die geladene Nachricht konnte nicht gespeichert werden.
         SYNC_FAILED: Die Synchronisierung ist fehlgeschlagen. Bitte versuche es später erneut.
+        OAUTH_CONFIGURATION_MISSING: Die OAuth2-Konfiguration für diesen Anbieter ist unvollständig.
+        OAUTH_CONFIGURATION_INVALID: Die OAuth2-Konfiguration für diesen Anbieter ist ungültig.
+        OAUTH_AUTH_TYPE_INVALID: Dieses Konto ist nicht für OAuth2 eingerichtet.
+        OAUTH_PROVIDER_UNSUPPORTED: Dieser Anbieter unterstützt kein OAuth2.
+        OAUTH_RECONNECT_REQUIRED: Die Anmeldung bei diesem Konto ist abgelaufen. Bitte verbinde das Konto erneut.
+        OAUTH_REFRESH_FAILED: Das Zugriffstoken konnte nicht erneuert werden. Bitte versuche es später erneut.
+        OAUTH_REFRESH_BACKOFF: Das Zugriffstoken konnte nicht erneuert werden. Bitte versuche es später erneut.
+        OAUTH_REFRESH_IN_PROGRESS: Das Zugriffstoken wird gerade erneuert. Bitte versuche es gleich noch einmal.

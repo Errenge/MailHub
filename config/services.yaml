@@ -56,6 +56,28 @@ services:
         arguments:
             $lockFactory: '@mailhub.lock.sync_factory'
 
+    mailhub.lock.oauth_factory:
+        class: Symfony\Component\Lock\LockFactory
+        arguments: ['@mailhub.lock.sync_store']
+
+    App\Service\OAuth\OAuthTokenRefreshLock:
+        arguments:
+            $lockFactory: '@mailhub.lock.oauth_factory'
+
+    App\Service\OAuth\OAuthProviderConfigProvider:
+        arguments:
+            $googleClientId: '%env(OAUTH_GOOGLE_CLIENT_ID)%'
+            $googleClientSecret: '%env(OAUTH_GOOGLE_CLIENT_SECRET)%'
+            $googleRedirectUri: '%env(OAUTH_GOOGLE_REDIRECT_URI)%'
+            $microsoftClientId: '%env(OAUTH_MICROSOFT_CLIENT_ID)%'
+            $microsoftClientSecret: '%env(OAUTH_MICROSOFT_CLIENT_SECRET)%'
+            $microsoftRedirectUri: '%env(OAUTH_MICROSOFT_REDIRECT_URI)%'
+            $microsoftTenant: '%env(OAUTH_MICROSOFT_TENANT)%'
+
+    App\Service\OAuth\OAuthClientFactory:
+        arguments:
+            $httpClient: '@http_client'
+
     App\Schedule:
         arguments:
             $syncIntervalSeconds: '%env(int:SYNC_INTERVAL_SECONDS)%'
