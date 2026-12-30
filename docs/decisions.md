@@ -309,3 +309,20 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 15 (Senden-Kern + Anhang-Validierung)
   laut Plan.
+
+## 2026-12-30 – Freigabe Block 15
+
+- **Entscheidung:** Block 15 (Senden-Kern + Anhang-Validierung: SMTP-Transport
+  pro Konto mit TLS-Zertifikatsprüfung, `MailSendService` mit Text-/HTML-
+  Alternative, Header/Threading, geprüfte Anhänge mit Größenlimits und
+  temporärer Ablage/Cleanup, Rate-Limit pro Konto, IMAP-`APPEND` in „Gesendet“
+  mit separatem Fehlerpfad, CLI `app:mail:send`) wurde vom Betreiber freigegeben
+  und in `main` übernommen.
+- **Kontext/Grund:** Review ohne offene Blocker/Majors; Befunde (Sent-Lookup-
+  Fehlerpfad, Cleanup veralteter Sende-Temp-Dateien, Komma-Parsing bei
+  Anzeigenamen, OOXML/ODF-Containerprüfung, leere Anhänge, APPEND-/Rate-Limit-
+  Tests) behoben und nachgeprüft; Tests auf dem Server grün (363 Tests,
+  2768 Prüfungen); `composer audit` sauber.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 16 (Verfassen-/Antworten-UI inkl.
+  Anhang-Upload, Bestätigung, Tests) laut Plan.

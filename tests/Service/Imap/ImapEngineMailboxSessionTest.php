@@ -526,6 +526,36 @@ final class ImapEngineMailboxSessionTest extends TestCase
         self::assertSame(["TAG1 UID EXPUNGE 17\r\n"], $stream->writtenLines());
     }
 
+    public function testAppendMessageForwardsRawMessageAndFlags(): void
+    {
+        $calledArguments = null;
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('append')->willReturnCallback(static function (string $folder, string $message, ?array $flags = null) use (&$calledArguments): TaggedResponse {
+            $calledArguments = [$folder, $message, $flags];
+
+            return new TaggedResponse([new Atom('TAG1'), new Atom('OK'), new Atom('Done')]);
+        });
+        [$session] = $this->createSessionForStatus($connection);
+
+        $session->appendMessage('Sent', "Subject: Hi\r\n\r\nBody", ['\\Seen']);
+
+        self::assertSame(['Sent', "Subject: Hi\r\n\r\nBody", ['\\Seen']], $calledArguments);
+    }
+
+    public function testAppendMessageMapsFailure(): void
+    {
+        $connection = $this->createStub(ConnectionInterface::class);
+        $connection->method('append')->willThrowException(new EngineException('APPEND failed'));
+        [$session] = $this->createSessionForStatus($connection);
+
+        try {
+            $session->appendMessage('Sent', 'raw-message', ['\\Seen']);
+            self::fail('Expected ImapOperationException.');
+        } catch (ImapOperationException $exception) {
+            self::assertSame('IMAP_APPEND_FAILED', $exception->getErrorCode());
+        }
+    }
+
     public function testUidExpungeMapsFailureWithoutGlobalExpunge(): void
     {
         [$connection, $stream] = $this->createSafeConnection(['TAG1 NO UID EXPUNGE failed']);

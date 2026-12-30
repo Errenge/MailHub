@@ -89,8 +89,9 @@ Alternativ per Kommandozeile im Container:
 - `docker compose exec -T php php bin/console app:account:remove <uuid> --confirm` – entfernt ein Konto (ohne `--confirm` passiert nichts).
 - `docker compose exec -T php php bin/console app:sync:account <uuid>` – synchronisiert Ordner und Nachrichten-Header eines Kontos sofort (synchron).
 - `docker compose exec -T php php bin/console app:sync:run` – synchronisiert alle Konten nacheinander.
+- `docker compose exec -T php php bin/console app:mail:send <uuid> --to=empfaenger@example.com --subject="Betreff" --text="Text"` – sendet eine E-Mail über den SMTP-Server des Kontos (alternativ `--text-file=<datei>`, `--cc`, `--bcc`, `--reply-to`, `--attach=<datei>` mehrfach, `--in-reply-to`, `--reference`); Anhänge werden geprüft und die temporären Kopien nach dem Versand bzw. Fehler gelöscht (Originaldateien bleiben unverändert), die gesendete Nachricht wird per IMAP `APPEND` im Gesendet-Ordner gespeichert. Limits: `MAIL_SEND_MAX_ATTACHMENT_BYTES` (Standard 10 MiB) und `MAIL_SEND_MAX_MESSAGE_BYTES` (Standard 25 MiB).
 - Neue Migrationen immer mit `docker compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction` einspielen; `composer test` migriert die Test-Datenbank automatisch.
-- Nachrichteninhalt/Anhänge werden beim Öffnen einer Nachricht einmalig per IMAP geladen und lokal gecacht; Anhänge liegen unter `var/attachments/`. Aufräumen: `docker compose exec -T php php bin/console app:cache:cleanup` (entfernt verwaiste Dateien und alte/überzählige Cache-Inhalte; Grenzen über `ATTACHMENT_CACHE_MAX_BYTES` und `ATTACHMENT_RETENTION_DAYS` in `.env` konfigurierbar).
+- Nachrichteninhalt/Anhänge werden beim Öffnen einer Nachricht einmalig per IMAP geladen und lokal gecacht; Anhänge liegen unter `var/attachments/`. Aufräumen: `docker compose exec -T php php bin/console app:cache:cleanup` (entfernt verwaiste Dateien – inkl. veralteter temporärer Sende-Anhänge unter `var/mail-attachments/` – und alte/überzählige Cache-Inhalte; Grenzen über `ATTACHMENT_CACHE_MAX_BYTES` und `ATTACHMENT_RETENTION_DAYS` in `.env` konfigurierbar).
 
 ### Hintergrund-Sync
 
@@ -137,7 +138,8 @@ Alternativ per Kommandozeile im Container:
 - Block 12 abgeschlossen: Volltextsuche über PostgreSQL (`tsvector`/GIN, `german`-Konfiguration, Trigger), Such-UI mit Konto-/Ordner-Filter, Pagination und sicherer Trefferhervorhebung.
 - Block 13 abgeschlossen: Mail-Aktions-Service (IMAP: Gelesen/Ungelesen, Markiert, Verschieben/Löschen mit `UID MOVE` bzw. UIDPLUS-Fallback und gezieltem `UID EXPUNGE`, Cache-/Datei-Nachführung, Konto-Lock).
 - Block 14 abgeschlossen: Aktions-UI in Liste/Suche/Detail (Gelesen/Ungelesen, Markiert mit Stern-Marker und Filter „Nur markierte“, Verschieben, Löschen mit Papierkorb-/Endgültig-Bestätigung, POST + CSRF + Rate-Limit, Flash-Meldungen, Demo-Aktionssimulation nur in `dev`/`test`).
-- Nächster Schritt: Block 15 – Senden-Kern + Anhang-Validierung (SMTP).
+- Block 15 abgeschlossen: Senden-Kern + Anhang-Validierung (SMTP mit TLS-Prüfung, Text-/HTML-Alternative, Header/Threading, Anhangs-Allowlist/Größenlimits/Temp-Cleanup, Rate-Limit pro Konto, IMAP-`APPEND` in „Gesendet“ mit separatem Fehlerpfad, CLI `app:mail:send`).
+- Nächster Schritt: Block 16 – Verfassen-/Antworten-UI (inkl. Anhang-Upload).
 
 ## Anmeldung
 

@@ -73,6 +73,11 @@ final class DemoMailboxSessionTest extends TestCase
                 throw new ImapConnectionException('offline', 'IMAP_CONNECTION_FAILED');
             }
 
+            public function appendMessage(string $path, string $rawMessage, array $flags = []): void
+            {
+                throw new ImapConnectionException('offline', 'IMAP_CONNECTION_FAILED');
+            }
+
             public function close(): void
             {
                 ++$this->closed;
@@ -85,6 +90,7 @@ final class DemoMailboxSessionTest extends TestCase
         self::assertSame(1202, $session->copyUid('INBOX', 202, 'Ablage'));
         $session->storeFlag('INBOX', 101, '\\Seen', true);
         $session->uidExpunge('INBOX', 101);
+        $session->appendMessage('Sent', 'raw-message', ['\\Seen']);
         $session->close();
 
         self::assertSame(1, $inner->closed);

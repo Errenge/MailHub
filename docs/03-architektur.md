@@ -169,6 +169,36 @@ nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
 umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
 Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
+**Umsetzung Senden-Kern (Block 15):** `SmtpTransportFactory` erstellt pro
+Konto einen `EsmtpTransport` (implizites TLS oder STARTTLS mit
+`requireTls`, Zertifikatsprüfung `verify_peer`/`verify_peer_name`, Timeout
+15 s, Zugangsdaten entschlüsselt über `EncryptionService`). `MailSendService`
+prüft Empfänger/Adressen, Betreff, Text-/HTML-Alternative (HTML aus eigenem
+escaped Template bzw. über `MessageHtmlSanitizer` bereinigt), setzt `From`,
+`Reply-To`, `Message-ID`, `Date` sowie `In-Reply-To`/`References` (References
+enthält automatisch die In-Reply-To-ID), baut die MIME-Nachricht inklusive
+Anhängen und prüft das Gesamtgrößenlimit vor dem Versand. Anhänge werden über
+eine Allowlist aus Dateiendung **und** per `finfo` erkanntem MIME-Typ geprüft
+(kein SVG/HTML/JS, keine ausführbaren/aktiven Typen; leere Dateien abgelehnt;
+OOXML-/ODF-Container werden bei generischem ZIP-MIME zusätzlich über ihre
+Container-Struktur geprüft), auf Einzel- und Gesamtgröße begrenzt, unter
+`var/mail-attachments/` mit Zufallsnamen zwischengespeichert und im `finally`
+nach Versand/Fehler wieder gelöscht. `app:cache:cleanup` entfernt zusätzlich
+verwaiste Dateien aus `var/mail-attachments/`, die älter als eine Stunde sind
+(z. B. nach einem abgebrochenen Prozess).
+Pro Konto gilt ein Rate-Limit (`limiter.mail_send`, 10/Minute). Nach
+erfolgreichem SMTP-Versand wird die exakt gesendete Roh-Nachricht per IMAP
+`APPEND` (Flags `\Seen`) in den aktiven `Sent`-Ordner kopiert; ein Fehler
+dabei (fehlender Ordner, IMAP-Fehler) wird separat als `appendErrorCode` im
+`MailSendResult` gemeldet und löst keinen erneuten Versand aus. Der Command
+`app:mail:send` nutzt denselben Service (Optionen u. a. `--to`, `--cc`,
+`--bcc`, `--reply-to`, `--subject`, `--text`/`--text-file`, `--attach`,
+`--in-reply-to`, `--reference`). Grenzen über
+`MAIL_SEND_MAX_ATTACHMENT_BYTES` (Standard 10 MiB) und
+`MAIL_SEND_MAX_MESSAGE_BYTES` (Standard 25 MiB) konfigurierbar. Passwörter,
+Mail-Inhalte und Serverantworten werden nicht geloggt oder in Fehlermeldungen
+ausgegeben.
+
 **Umsetzung Aktions-UI (Block 14):** Die Aktionen sind als POST-Formulare in
 der Nachrichtenliste (Unified Inbox, Ordneransicht, Suche) und der
 Detailansicht eingebunden (`message/_actions.html.twig`): Gelesen/Ungelesen,

@@ -29,6 +29,18 @@ services:
         arguments:
             $environment: '%kernel.environment%'
 
+    App\Service\Mail\SmtpTransportFactoryInterface: '@App\Service\Mail\SmtpTransportFactory'
+
+    App\Service\Mail\Attachment\MailAttachmentValidator:
+        arguments:
+            $maxAttachmentBytes: '%env(int:MAIL_SEND_MAX_ATTACHMENT_BYTES)%'
+            $maxTotalBytes: '%env(int:MAIL_SEND_MAX_MESSAGE_BYTES)%'
+
+    App\Service\Mail\MailSendService:
+        arguments:
+            $sendLimiter: '@limiter.mail_send'
+            $maxMessageBytes: '%env(int:MAIL_SEND_MAX_MESSAGE_BYTES)%'
+
     mailhub.lock.sync_store:
         class: Symfony\Component\Lock\Store\DoctrineDbalPostgreSqlStore
         arguments: ['@Doctrine\DBAL\Connection']
@@ -49,6 +61,7 @@ services:
         arguments:
             $maxBytes: '%env(int:ATTACHMENT_CACHE_MAX_BYTES)%'
             $retentionDays: '%env(int:ATTACHMENT_RETENTION_DAYS)%'
+            $outgoingAttachmentStorage: '@App\Service\Mail\Attachment\OutgoingAttachmentStorage'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

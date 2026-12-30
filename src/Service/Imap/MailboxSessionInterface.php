@@ -89,5 +89,14 @@ interface MailboxSessionInterface
      */
     public function uidExpunge(string $path, int $uid): void;
 
+    /**
+     * Appends a raw RFC 822 message to a folder.
+     *
+     * @param list<string> $flags
+     *
+     * @throws ImapException
+     */
+    public function appendMessage(string $path, string $rawMessage, array $flags = []): void;
+
     public function close(): void;
 }

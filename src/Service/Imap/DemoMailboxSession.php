@@ -71,6 +71,11 @@ final readonly class DemoMailboxSession implements MailboxSessionInterface
         // Demo messages only exist locally; the service removes the cached message.
     }
 
+    public function appendMessage(string $path, string $rawMessage, array $flags = []): void
+    {
+        // Demo accounts have no real Sent folder; sending is simulated in dev/test.
+    }
+
     public function close(): void
     {
         $this->inner->close();

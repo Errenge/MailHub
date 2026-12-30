@@ -117,7 +117,12 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Rate-Limit, Flash-Meldungen, kompakte einzeilige Aktionsleiste, Stern-Marker
   und Filter „Nur markierte“, Demo-Aktionssimulation nur in `dev`/`test`);
   Tests; freigegeben und in `main`.
-- **Nächster Block 15:** Senden-Kern + Anhang-Validierung (SMTP).
+- **Block 15 (2026-12-30):** Senden-Kern + Anhang-Validierung (SMTP-Transport
+  mit TLS-Prüfung, `MailSendService` Text/HTML, Header/Threading, Anhangs-
+  Allowlist/Größenlimits/Temp-Cleanup, Rate-Limit pro Konto, IMAP-`APPEND`
+  mit separatem Fehlerpfad, CLI `app:mail:send`, `symfony/mailer`/`symfony/mime`);
+  Tests; freigegeben und in `main`.
+- **Nächster Block 16:** Verfassen-/Antworten-UI (inkl. Anhang-Upload).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

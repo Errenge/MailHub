@@ -262,5 +262,27 @@ account:
         MAIL_ACTION_PERMANENT_DELETE_NOT_ALLOWED: Endgültiges Löschen ist nur im Papierkorb möglich.
         MAIL_ACTION_CACHE_UPDATE_FAILED: Der lokale Nachrichtencache konnte nicht aktualisiert werden.
         MAIL_ACTION_ACCOUNT_BUSY: Für dieses Konto läuft gerade ein anderer Vorgang. Bitte versuche es gleich noch einmal.
+        MAIL_SEND_CREDENTIALS_MISSING: Für dieses Konto sind keine Zugangsdaten gespeichert.
+        MAIL_SEND_CREDENTIALS_INVALID: Die gespeicherten Zugangsdaten konnten nicht entschlüsselt werden.
+        MAIL_SEND_AUTH_TYPE_UNSUPPORTED: Diese Anmeldeart wird zum Senden nicht unterstützt.
+        MAIL_SEND_INVALID_ADDRESS: Mindestens eine E-Mail-Adresse ist ungültig.
+        MAIL_SEND_NO_RECIPIENTS: Bitte mindestens einen Empfänger angeben.
+        MAIL_SEND_INVALID_SUBJECT: Der Betreff enthält ungültige Zeichen.
+        MAIL_SEND_INVALID_THREADING_HEADER: Die Antwort-/Threading-Header sind ungültig.
+        MAIL_SEND_EMPTY_BODY: Der Nachrichtentext darf nicht leer sein.
+        MAIL_SEND_BUILD_FAILED: Die E-Mail konnte nicht zusammengestellt werden.
+        MAIL_SEND_MESSAGE_TOO_LARGE: Die E-Mail überschreitet das Gesamtgrößenlimit.
+        MAIL_SEND_RATE_LIMITED: Zu viele E-Mails für dieses Konto in kurzer Zeit. Bitte versuche es später erneut.
+        MAIL_SEND_SMTP_FAILED: Die E-Mail konnte nicht über den Mailserver versendet werden. Bitte Server und Zugangsdaten prüfen.
+        MAIL_SEND_SENT_FOLDER_NOT_FOUND: Die E-Mail wurde versendet, aber kein Gesendet-Ordner zum Speichern gefunden.
+        MAIL_SEND_SENT_FOLDER_LOOKUP_FAILED: Die E-Mail wurde versendet, aber der Gesendet-Ordner konnte nicht ermittelt werden.
+        IMAP_APPEND_FAILED: Die E-Mail wurde versendet, konnte aber nicht im Gesendet-Ordner gespeichert werden.
+        MAIL_ATTACHMENT_INVALID_NAME: Mindestens ein Anhangsname ist ungültig.
+        MAIL_ATTACHMENT_EMPTY: Leere Anhänge werden nicht unterstützt.
+        MAIL_ATTACHMENT_NOT_READABLE: Mindestens ein Anhang konnte nicht gelesen werden.
+        MAIL_ATTACHMENT_TOO_LARGE: Mindestens ein Anhang ist zu groß.
+        MAIL_ATTACHMENT_TOTAL_TOO_LARGE: Die Anhänge überschreiten das Gesamtgrößenlimit.
+        MAIL_ATTACHMENT_TYPE_NOT_ALLOWED: Mindestens ein Anhangstyp ist nicht erlaubt.
+        MAIL_ATTACHMENT_STORE_FAILED: Mindestens ein Anhang konnte nicht zwischengespeichert werden.
         MESSAGE_CONTENT_STORE_FAILED: Die geladene Nachricht konnte nicht gespeichert werden.
         SYNC_FAILED: Die Synchronisierung ist fehlgeschlagen. Bitte versuche es später erneut.

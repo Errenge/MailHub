@@ -193,6 +193,11 @@ final class FakeMailboxSession implements MailboxSessionInterface
         $this->removeMessage($path, $uid);
     }
 
+    public function appendMessage(string $path, string $rawMessage, array $flags = []): void
+    {
+        $this->recordAction(['action' => 'append', 'path' => $path, 'message' => $rawMessage, 'flags' => $flags]);
+    }
+
     public function close(): void
     {
         $this->closed = true;

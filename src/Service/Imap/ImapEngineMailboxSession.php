@@ -331,6 +331,17 @@ final class ImapEngineMailboxSession implements MailboxSessionInterface
         }
     }
 
+    public function appendMessage(string $path, string $rawMessage, array $flags = []): void
+    {
+        $this->ensureConnected();
+
+        try {
+            $this->mailbox->connection()->append($path, $rawMessage, [] === $flags ? null : $flags);
+        } catch (\Throwable $exception) {
+            throw new ImapOperationException('Could not append IMAP message.', 'IMAP_APPEND_FAILED', $exception);
+        }
+    }
+
     public function close(): void
     {
         $this->mailbox->disconnect();

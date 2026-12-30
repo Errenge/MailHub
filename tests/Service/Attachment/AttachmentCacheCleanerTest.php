@@ -16,6 +16,7 @@ use App\Repository\AttachmentRepository;
 use App\Repository\MessageRepository;
 use App\Service\Attachment\AttachmentCacheCleaner;
 use App\Service\Attachment\AttachmentStorage;
+use App\Service\Mail\Attachment\OutgoingAttachmentStorage;
 use App\Service\Mail\MessageCleanupService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,6 +32,8 @@ final class AttachmentCacheCleanerTest extends KernelTestCase
     private AttachmentStorage $storage;
     private MessageCleanupService $messageCleanup;
     private string $storageDirectory;
+    private string $outgoingStorageDirectory;
+    private OutgoingAttachmentStorage $outgoingStorage;
 
     protected function setUp(): void
     {
@@ -43,13 +46,16 @@ final class AttachmentCacheCleanerTest extends KernelTestCase
         $this->cleanupDatabase();
         $projectDir = $container->getParameter('kernel.project_dir');
         $this->storageDirectory = $projectDir.'/var/attachments-test-'.bin2hex(random_bytes(4));
+        $this->outgoingStorageDirectory = $projectDir.'/var/mail-attachments-test-'.bin2hex(random_bytes(4));
         $this->storage = new AttachmentStorage($this->storageDirectory);
+        $this->outgoingStorage = new OutgoingAttachmentStorage($this->outgoingStorageDirectory);
         $this->messageCleanup = new MessageCleanupService($this->entityManager, $this->attachments, $this->storage);
     }
 
     protected function tearDown(): void
     {
         $this->removeDirectory($this->storageDirectory);
+        $this->removeDirectory($this->outgoingStorageDirectory);
         $this->cleanupDatabase();
         $this->entityManager->close();
         parent::tearDown();
@@ -137,6 +143,30 @@ final class AttachmentCacheCleanerTest extends KernelTestCase
         self::assertNotNull($this->storage->resolveExistingPath($newerPath));
     }
 
+    public function testCleanupDeletesStaleOutgoingTempFilesAndKeepsFreshOnes(): void
+    {
+        $source = sys_get_temp_dir().'/mailhub-cleanup-source-'.bin2hex(random_bytes(4)).'.txt';
+        file_put_contents($source, 'temporary');
+
+        try {
+            $oldPath = $this->outgoingStorage->storeFile($source);
+            $freshPath = $this->outgoingStorage->storeFile($source);
+        } finally {
+            unlink($source);
+        }
+
+        $oldFullPath = $this->outgoingStorage->resolveExistingPath($oldPath);
+        self::assertNotNull($oldFullPath);
+        touch($oldFullPath, time() - 7200);
+
+        $result = $this->cleaner(maxBytes: 0, retentionDays: 0)->cleanup();
+
+        self::assertSame(1, $result->orphanFilesDeleted);
+        self::assertGreaterThan(0, $result->bytesFreed);
+        self::assertNull($this->outgoingStorage->resolveExistingPath($oldPath));
+        self::assertNotNull($this->outgoingStorage->resolveExistingPath($freshPath));
+    }
+
     public function testCleanupCommandPrintsSummary(): void
     {
         $tester = new CommandTester(new CleanupAttachmentCacheCommand($this->cleaner(maxBytes: 0, retentionDays: 0)));
@@ -156,6 +186,7 @@ final class AttachmentCacheCleanerTest extends KernelTestCase
             $this->messageCleanup,
             $maxBytes,
             $retentionDays,
+            $this->outgoingStorage,
         );
     }
 

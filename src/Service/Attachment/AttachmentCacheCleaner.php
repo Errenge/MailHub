@@ -6,10 +6,13 @@ namespace App\Service\Attachment;
 
 use App\Repository\AttachmentRepository;
 use App\Repository\MessageRepository;
+use App\Service\Mail\Attachment\OutgoingAttachmentStorage;
 use App\Service\Mail\MessageCleanupService;
 
 final readonly class AttachmentCacheCleaner
 {
+    private const int STALE_OUTGOING_AGE_SECONDS = 3600;
+
     public function __construct(
         private MessageRepository $messages,
         private AttachmentRepository $attachments,
@@ -17,6 +20,7 @@ final readonly class AttachmentCacheCleaner
         private MessageCleanupService $messageCleanup,
         private int $maxBytes,
         private int $retentionDays,
+        private ?OutgoingAttachmentStorage $outgoingAttachmentStorage = null,
     ) {
     }
 
@@ -42,6 +46,28 @@ final readonly class AttachmentCacheCleaner
             $bytesFreed += null === $fullPath ? 0 : (int) filesize($fullPath);
             $this->attachmentStorage->delete($relativePath);
             ++$orphanFilesDeleted;
+        }
+
+        if (null !== $this->outgoingAttachmentStorage) {
+            $staleBefore = time() - self::STALE_OUTGOING_AGE_SECONDS;
+
+            foreach ($this->outgoingAttachmentStorage->listStoredFiles() as $relativePath) {
+                $fullPath = $this->outgoingAttachmentStorage->resolveExistingPath($relativePath);
+
+                if (null === $fullPath) {
+                    continue;
+                }
+
+                $modifiedAt = filemtime($fullPath);
+
+                if (false !== $modifiedAt && $modifiedAt > $staleBefore) {
+                    continue;
+                }
+
+                $bytesFreed += (int) filesize($fullPath);
+                $this->outgoingAttachmentStorage->delete($relativePath);
+                ++$orphanFilesDeleted;
+            }
         }
 
         if ($this->retentionDays > 0) {

@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service\Mail;
+
+use App\Entity\Account;
+use App\Enum\MailProvider;
+use App\Enum\TlsMode;
+use App\Service\Mail\SmtpTransportFactory;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
+
+final class SmtpTransportFactoryTest extends TestCase
+{
+    public function testCreatesImplicitTlsTransportWithCertificateValidation(): void
+    {
+        $factory = new SmtpTransportFactory();
+        $transport = $factory->create($this->createAccount(TlsMode::Implicit, 465), 'smtp-secret');
+
+        self::assertInstanceOf(EsmtpTransport::class, $transport);
+        self::assertSame('user@example.com', $transport->getUsername());
+        self::assertSame('smtp-secret', $transport->getPassword());
+        self::assertTrue($transport->isAutoTls());
+        self::assertTrue($transport->isTlsRequired());
+        $stream = $transport->getStream();
+        self::assertInstanceOf(SocketStream::class, $stream);
+        self::assertSame('smtp.example.com', $stream->getHost());
+        self::assertSame(465, $stream->getPort());
+        self::assertTrue($stream->isTLS());
+        self::assertSame(15.0, $stream->getTimeout());
+        self::assertSame([
+            'ssl' => [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'allow_self_signed' => false,
+            ],
+        ], $stream->getStreamOptions());
+    }
+
+    public function testCreatesStartTlsTransportWithConfiguredTimeout(): void
+    {
+        $factory = new SmtpTransportFactory(5);
+        $transport = $factory->create($this->createAccount(TlsMode::Starttls, 587), 'smtp-secret');
+
+        self::assertInstanceOf(EsmtpTransport::class, $transport);
+        self::assertTrue($transport->isAutoTls());
+        self::assertTrue($transport->isTlsRequired());
+        $stream = $transport->getStream();
+        self::assertInstanceOf(SocketStream::class, $stream);
+        self::assertSame('smtp.example.com', $stream->getHost());
+        self::assertSame(587, $stream->getPort());
+        self::assertFalse($stream->isTLS());
+        self::assertSame(5.0, $stream->getTimeout());
+    }
+
+    /**
+     * @return iterable<string, array{0: int}>
+     */
+    public static function provideInvalidTimeouts(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'negative' => [-5];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideInvalidTimeouts')]
+    public function testRejectsNonPositiveTimeout(int $timeout): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new SmtpTransportFactory($timeout);
+    }
+
+    private function createAccount(TlsMode $tlsMode, int $port): Account
+    {
+        return new Account(
+            name: 'Work Mail',
+            emailAddress: 'user@example.com',
+            provider: MailProvider::Custom,
+            imapHost: 'imap.example.com',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.example.com',
+            smtpPort: $port,
+            smtpTlsMode: $tlsMode,
+        );
+    }
+}
