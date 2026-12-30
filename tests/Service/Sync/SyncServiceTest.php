@@ -15,6 +15,7 @@ use App\Repository\FolderRepository;
 use App\Repository\MessageRepository;
 use App\Service\Attachment\AttachmentStorage;
 use App\Service\Crypto\EncryptionService;
+use App\Service\Imap\Exception\ImapAuthenticationException;
 use App\Service\Imap\Exception\ImapConnectionException;
 use App\Service\Imap\RemoteAddress;
 use App\Service\Imap\RemoteFolder;
@@ -344,6 +345,42 @@ final class SyncServiceTest extends KernelTestCase
         self::assertSame(AccountStatus::Error, $reloaded->getStatus());
         self::assertSame('IMAP_CONNECTION_FAILED', $reloaded->getLastSyncError());
         self::assertNull($reloaded->getLastSyncedAt());
+    }
+
+    public function testOAuthReconnectErrorKeepsAccountDisconnected(): void
+    {
+        $client = new FakeMailboxClient(exception: new ImapAuthenticationException('OAuth authentication failed.', 'OAUTH_RECONNECT_REQUIRED'));
+        $sync = new SyncService($client, $this->entityManager, $this->folders, $this->messages, $this->messageCleanup);
+
+        try {
+            $sync->syncAccount($this->account);
+            self::fail('Expected ImapAuthenticationException.');
+        } catch (ImapAuthenticationException $exception) {
+            self::assertSame('OAUTH_RECONNECT_REQUIRED', $exception->getErrorCode());
+        }
+
+        $reloaded = $this->entityManager->find(Account::class, $this->account->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(AccountStatus::Disconnected, $reloaded->getStatus());
+        self::assertSame('OAUTH_RECONNECT_REQUIRED', $reloaded->getLastSyncError());
+    }
+
+    public function testOAuthTransientErrorMarksAccountAsError(): void
+    {
+        $client = new FakeMailboxClient(exception: new ImapAuthenticationException('OAuth authentication failed.', 'OAUTH_REFRESH_FAILED'));
+        $sync = new SyncService($client, $this->entityManager, $this->folders, $this->messages, $this->messageCleanup);
+
+        try {
+            $sync->syncAccount($this->account);
+            self::fail('Expected ImapAuthenticationException.');
+        } catch (ImapAuthenticationException $exception) {
+            self::assertSame('OAUTH_REFRESH_FAILED', $exception->getErrorCode());
+        }
+
+        $reloaded = $this->entityManager->find(Account::class, $this->account->getId());
+        self::assertNotNull($reloaded);
+        self::assertSame(AccountStatus::Error, $reloaded->getStatus());
+        self::assertSame('OAUTH_REFRESH_FAILED', $reloaded->getLastSyncError());
     }
 
     public function testFolderRolesAreDetectedFromFlags(): void

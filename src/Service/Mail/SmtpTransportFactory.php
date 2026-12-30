@@ -6,7 +6,9 @@ namespace App\Service\Mail;
 
 use App\Dev\DevAccount;
 use App\Entity\Account;
+use App\Enum\AuthType;
 use App\Enum\TlsMode;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\XOAuth2Authenticator;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Symfony\Component\Mailer\Transport\TransportInterface;
@@ -22,20 +24,29 @@ final readonly class SmtpTransportFactory implements SmtpTransportFactoryInterfa
         }
     }
 
-    public function create(Account $account, #[\SensitiveParameter] string $password): TransportInterface
+    public function create(Account $account, #[\SensitiveParameter] string $credential): TransportInterface
     {
-        if (DevAccount::isAllowedEnvironment($this->environment) && str_ends_with(strtolower($account->getEmailAddress()), '@mailhub.test')) {
+        if (
+            AuthType::Password === $account->getAuthType()
+            && DevAccount::isAllowedEnvironment($this->environment)
+            && str_ends_with(strtolower($account->getEmailAddress()), '@mailhub.test')
+        ) {
             return new DemoSmtpTransport();
         }
 
         $implicitTls = TlsMode::Implicit === $account->getSmtpTlsMode();
+        $authenticators = AuthType::OAuth2 === $account->getAuthType() ? [new XOAuth2Authenticator()] : null;
         $transport = new EsmtpTransport(
             $account->getSmtpHost(),
             $account->getSmtpPort(),
             $implicitTls,
+            null,
+            null,
+            null,
+            $authenticators,
         );
         $transport->setUsername($account->getEmailAddress());
-        $transport->setPassword($password);
+        $transport->setPassword($credential);
         $transport->setAutoTls(true);
         $transport->setRequireTls(true);
 

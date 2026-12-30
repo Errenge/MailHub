@@ -169,6 +169,30 @@ nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
 umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
 Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
+**Umsetzung OAuth2-UI & IMAP/SMTP-Integration (Block 18):** Das Kontoformular
+hat die Anmeldeart (`password`/`oauth2`); OAuth2 ist nur für Gmail/Outlook
+gültig, das Passwortfeld wird per Stimulus `provider-preset` ausgeblendet.
+`AccountService` verlangt ein Passwort nur bei Passwort-Konten, löscht
+Zugangsdaten/Token beim Wechsel von Anmeldeart (oder OAuth-Provider) und setzt
+das Konto auf `disconnected`; `disconnect` entfernt die Token. Die Kontenliste
+zeigt „Verbinden“/„Erneut verbinden“ (POST + CSRF + Rate-Limit) sowie „Trennen“
+(POST + CSRF + Bestätigungsdialog) für OAuth2-Konten; fehlt die Provider-
+Konfiguration, erscheint ein Hinweis. `OAuthController::callback`
+(`GET /oauth/callback/{provider}`) prüft `limiter.oauth_callback` (20/min),
+validiert State/PKCE über `OAuthFlowService`, prüft die Kontozuordnung und
+speichert die Token über `OAuthTokenService::storeInitialTokens` (unter
+Refresh-Lock); Fehler werden als verständliche technische Codes angezeigt.
+Der Flow prüft die vom Anbieter gelieferten Scopes (falls vorhanden; ohne
+`offline_access`, das Microsoft nicht im `scope` zurückliefert) und meldet
+fehlende Berechtigungen als `OAUTH_SCOPE_MISSING`. IMAP nutzt bei
+OAuth2 die ImapEngine-Authentifizierung `oauth` (XOAUTH2) mit dem gültigen
+Access-Token aus `OAuthAccessTokenProviderInterface`; SMTP verwendet für
+OAuth2 ausschließlich `XOAuth2Authenticator`. Vor jedem Verbindungsaufbau wird
+das Token bei Bedarf erneuert; OAuth-Fehler werden auf technische Fehlercodes
+gemappt, `SyncService` und `AccountConnectionTester` erhalten bei
+`OAUTH_RECONNECT_REQUIRED` den Status `disconnected`. Demo-Simulationen gelten
+weiterhin nur für Passwort-Demo-Konten. Tests nutzen gemockte HTTP-/Token-Fakes.
+
 **Umsetzung Verfassen/Antworten-UI (Block 16):** `ComposeController` bietet
 `/compose` (neue Mail), `/messages/{id}/reply` und `/messages/{id}/forward`
 (GET zeigt das Formular, POST sendet; Symfony Form `compose` mit CSRF).

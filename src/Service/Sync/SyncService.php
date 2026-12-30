@@ -17,6 +17,7 @@ use App\Service\Imap\MailboxSessionInterface;
 use App\Service\Imap\RemoteAddress;
 use App\Service\Imap\RemoteMessageHeader;
 use App\Service\Mail\MessageCleanupService;
+use App\Service\OAuth\Exception\OAuthReconnectRequiredException;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class SyncService
@@ -205,7 +206,11 @@ final readonly class SyncService
 
     private function markError(Account $account, string $errorCode): void
     {
-        $account->setStatus(AccountStatus::Error);
+        $account->setStatus(
+            OAuthReconnectRequiredException::ERROR_CODE === $errorCode
+                ? AccountStatus::Disconnected
+                : AccountStatus::Error,
+        );
         $account->setLastSyncError($errorCode);
 
         try {

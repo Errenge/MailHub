@@ -36,7 +36,37 @@ const PRESETS = {
 };
 
 export default class extends Controller {
-    static targets = ['provider'];
+    static targets = ['provider', 'authType', 'passwordFields', 'oauthHint'];
+
+    connect() {
+        this.updateAuthFields();
+    }
+
+    authTypeChanged() {
+        this.updateAuthFields();
+    }
+
+    updateAuthFields() {
+        if (!this.hasAuthTypeTarget) {
+            return;
+        }
+
+        const isOAuth = this.authTypeTarget.value === 'oauth2';
+
+        if (this.hasPasswordFieldsTarget) {
+            this.passwordFieldsTarget.classList.toggle('hidden', isOAuth);
+
+            for (const input of this.passwordFieldsTarget.querySelectorAll('input')) {
+                if (input instanceof HTMLInputElement) {
+                    input.disabled = isOAuth;
+                }
+            }
+        }
+
+        if (this.hasOAuthHintTarget) {
+            this.oauthHintTarget.classList.toggle('hidden', !isOAuth);
+        }
+    }
 
     providerChanged() {
         if (!this.hasProviderTarget) {

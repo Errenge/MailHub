@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\MessageHandler;
 
 use App\Entity\Account;
+use App\Enum\AccountStatus;
+use App\Enum\AuthType;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Message\RunScheduledSyncMessage;
@@ -74,12 +76,66 @@ final class RunScheduledSyncMessageHandlerTest extends KernelTestCase
         self::assertSame($expected, $ids);
     }
 
+    public function testSkipsDisconnectedOAuthAccountsWithoutTokens(): void
+    {
+        $passwordAccount = $this->createPersistedAccount('Password Mail', 'password@example.com');
+        $oauthWithoutTokens = $this->createPersistedOAuthAccount('OAuth Offline', 'offline@gmail.com', null, null);
+        $oauthWithTokens = $this->createPersistedOAuthAccount('OAuth Online', 'online@gmail.com', 'encrypted-access', 'encrypted-refresh');
+        $dispatched = [];
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects(self::exactly(2))
+            ->method('dispatch')
+            ->willReturnCallback(static function (object $message) use (&$dispatched): Envelope {
+                $dispatched[] = $message;
+
+                return new Envelope($message);
+            });
+
+        (new RunScheduledSyncMessageHandler($this->accounts, $bus))(new RunScheduledSyncMessage());
+
+        $ids = [];
+
+        foreach ($dispatched as $message) {
+            self::assertInstanceOf(SyncAccountMessage::class, $message);
+            $ids[] = $message->accountId;
+        }
+
+        sort($ids);
+        $expected = [$passwordAccount->getId()->toRfc4122(), $oauthWithTokens->getId()->toRfc4122()];
+        sort($expected);
+        self::assertSame($expected, $ids);
+        self::assertNotContains($oauthWithoutTokens->getId()->toRfc4122(), $ids);
+    }
+
     public function testDispatchesNothingWithoutAccounts(): void
     {
         $bus = $this->createMock(MessageBusInterface::class);
         $bus->expects(self::never())->method('dispatch');
 
         (new RunScheduledSyncMessageHandler($this->accounts, $bus))(new RunScheduledSyncMessage());
+    }
+
+    private function createPersistedOAuthAccount(string $name, string $email, ?string $encryptedAccessToken, ?string $encryptedRefreshToken): Account
+    {
+        $account = new Account(
+            name: $name,
+            emailAddress: $email,
+            provider: MailProvider::Gmail,
+            imapHost: 'imap.gmail.com',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.gmail.com',
+            smtpPort: 587,
+            smtpTlsMode: TlsMode::Starttls,
+            authType: AuthType::OAuth2,
+        );
+        $account->setStatus(AccountStatus::Disconnected);
+        $account->setEncryptedAccessToken($encryptedAccessToken);
+        $account->setEncryptedRefreshToken($encryptedRefreshToken);
+        $this->entityManager->persist($account);
+        $this->entityManager->flush();
+
+        return $account;
     }
 
     private function createPersistedAccount(string $name, string $email): Account

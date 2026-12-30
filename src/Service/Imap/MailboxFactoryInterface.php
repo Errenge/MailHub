@@ -9,5 +9,8 @@ use DirectoryTree\ImapEngine\MailboxInterface;
 
 interface MailboxFactoryInterface
 {
-    public function create(Account $account, #[\SensitiveParameter] string $password): MailboxInterface;
+    /**
+     * @param string $credential Password or OAuth2 access token, depending on the account auth type
+     */
+    public function create(Account $account, #[\SensitiveParameter] string $credential): MailboxInterface;
 }

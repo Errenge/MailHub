@@ -18,10 +18,10 @@ final class FakeMailboxFactory implements MailboxFactoryInterface
     ) {
     }
 
-    public function create(Account $account, #[\SensitiveParameter] string $password): MailboxInterface
+    public function create(Account $account, #[\SensitiveParameter] string $credential): MailboxInterface
     {
         $this->lastAccount = $account;
-        $this->lastPassword = $password;
+        $this->lastPassword = $credential;
 
         return $this->mailbox;
     }

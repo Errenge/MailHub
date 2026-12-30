@@ -256,6 +256,82 @@ final class OAuthFlowServiceTest extends TestCase
         }
     }
 
+    public function testMissingRequiredScopeIsRejected(): void
+    {
+        $url = $this->flow->startAuthorization(OAuthProvider::Google);
+        $query = $this->parseQuery($url);
+        $this->http->queueJson(200, [
+            'access_token' => 'access-token-value',
+            'expires_in' => 3600,
+            'scope' => 'https://www.googleapis.com/auth/gmail.readonly',
+        ]);
+
+        try {
+            $this->flow->completeAuthorization(OAuthProvider::Google, $query['state'] ?? '', 'auth-code-value');
+            self::fail('Expected missing scope error.');
+        } catch (OAuthFlowException $exception) {
+            self::assertSame('OAUTH_SCOPE_MISSING', $exception->getErrorCode());
+            self::assertStringNotContainsString('access-token-value', $exception->getMessage());
+        }
+    }
+
+    public function testMicrosoftTokenResponseWithoutOfflineAccessScopeIsAccepted(): void
+    {
+        $url = $this->flow->startAuthorization(OAuthProvider::Microsoft);
+        $query = $this->parseQuery($url);
+        $this->http->queueJson(200, [
+            'access_token' => 'microsoft-access-token',
+            'refresh_token' => 'microsoft-refresh-token',
+            'expires_in' => 3600,
+            'token_type' => 'Bearer',
+            'scope' => 'https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send',
+        ]);
+
+        $result = $this->flow->completeAuthorization(OAuthProvider::Microsoft, $query['state'] ?? '', 'auth-code-value');
+
+        self::assertSame('microsoft-access-token', $result->tokens->accessToken);
+        self::assertSame('microsoft-refresh-token', $result->tokens->refreshToken);
+        self::assertSame(
+            'https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/token',
+            $this->http->requests[0]['url'] ?? null,
+        );
+    }
+
+    public function testMicrosoftMissingMailScopeIsRejected(): void
+    {
+        $url = $this->flow->startAuthorization(OAuthProvider::Microsoft);
+        $query = $this->parseQuery($url);
+        $this->http->queueJson(200, [
+            'access_token' => 'microsoft-access-token',
+            'refresh_token' => 'microsoft-refresh-token',
+            'expires_in' => 3600,
+            'scope' => 'https://outlook.office.com/SMTP.Send',
+        ]);
+
+        try {
+            $this->flow->completeAuthorization(OAuthProvider::Microsoft, $query['state'] ?? '', 'auth-code-value');
+            self::fail('Expected missing scope error.');
+        } catch (OAuthFlowException $exception) {
+            self::assertSame('OAUTH_SCOPE_MISSING', $exception->getErrorCode());
+        }
+    }
+
+    public function testScopeCheckAcceptsExtraScopesAndNormalizesCaseAndTrailingSlash(): void
+    {
+        $url = $this->flow->startAuthorization(OAuthProvider::Google);
+        $query = $this->parseQuery($url);
+        $this->http->queueJson(200, [
+            'access_token' => 'access-token-value',
+            'expires_in' => 3600,
+            'refresh_token' => 'refresh-token-value',
+            'scope' => 'HTTPS://MAIL.GOOGLE.COM https://www.googleapis.com/auth/userinfo.email',
+        ]);
+
+        $result = $this->flow->completeAuthorization(OAuthProvider::Google, $query['state'] ?? '', 'auth-code-value');
+
+        self::assertSame('access-token-value', $result->tokens->accessToken);
+    }
+
     public function testMissingTokenExpiryIsRejected(): void
     {
         $url = $this->flow->startAuthorization(OAuthProvider::Google);

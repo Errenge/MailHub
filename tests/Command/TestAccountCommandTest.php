@@ -12,6 +12,7 @@ use App\Enum\TlsMode;
 use App\Repository\AccountRepository;
 use App\Service\Account\AccountConnectionTester;
 use App\Service\Crypto\EncryptionService;
+use App\Service\Imap\Exception\ImapAuthenticationException;
 use App\Service\Imap\Exception\ImapConnectionException;
 use App\Service\Imap\Exception\ImapOperationException;
 use App\Service\Imap\RemoteFolder;
@@ -91,6 +92,24 @@ final class TestAccountCommandTest extends KernelTestCase
         self::assertNotNull($reloaded);
         self::assertSame(AccountStatus::Error, $reloaded->getStatus());
         self::assertSame('IMAP_CONNECTION_FAILED', $reloaded->getLastSyncError());
+    }
+
+    public function testOAuthReconnectFailureKeepsAccountDisconnected(): void
+    {
+        $account = $this->createPersistedAccount();
+        $client = new FakeMailboxClient(
+            exception: new ImapAuthenticationException('OAuth authentication failed.', 'OAUTH_RECONNECT_REQUIRED'),
+        );
+        $tester = $this->runCommand(new TestAccountCommand($this->accounts, new AccountConnectionTester($client, $this->entityManager)), $account->getId()->toRfc4122());
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('[OAUTH_RECONNECT_REQUIRED]', $tester->getDisplay());
+
+        $this->entityManager->clear();
+        $reloaded = $this->accounts->findOneById($account->getId()->toRfc4122());
+        self::assertNotNull($reloaded);
+        self::assertSame(AccountStatus::Disconnected, $reloaded->getStatus());
+        self::assertSame('OAUTH_RECONNECT_REQUIRED', $reloaded->getLastSyncError());
     }
 
     public function testSuccessfulConnectionWithEmptyFolderList(): void

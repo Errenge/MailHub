@@ -9,6 +9,7 @@ use App\Enum\AccountStatus;
 use App\Service\Imap\Exception\ImapException;
 use App\Service\Imap\MailboxClientInterface;
 use App\Service\Imap\RemoteFolder;
+use App\Service\OAuth\Exception\OAuthReconnectRequiredException;
 use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class AccountConnectionTester
@@ -31,7 +32,11 @@ final readonly class AccountConnectionTester
         try {
             $folders = $this->mailboxClient->listFolders($account);
         } catch (ImapException $exception) {
-            $account->setStatus(AccountStatus::Error);
+            $account->setStatus(
+                OAuthReconnectRequiredException::ERROR_CODE === $exception->getErrorCode()
+                    ? AccountStatus::Disconnected
+                    : AccountStatus::Error,
+            );
             $account->setLastSyncError($exception->getErrorCode());
             $this->entityManager->flush();
 

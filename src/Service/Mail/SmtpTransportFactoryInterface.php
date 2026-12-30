@@ -9,5 +9,8 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 
 interface SmtpTransportFactoryInterface
 {
-    public function create(Account $account, #[\SensitiveParameter] string $password): TransportInterface;
+    /**
+     * @param string $credential Password or OAuth2 access token, depending on the account auth type
+     */
+    public function create(Account $account, #[\SensitiveParameter] string $credential): TransportInterface;
 }

@@ -6,7 +6,9 @@ account:
             email_required: Bitte gib eine E-Mail-Adresse ein.
             email_invalid: Bitte gib eine gültige E-Mail-Adresse ein.
             email_too_long: Die E-Mail-Adresse darf höchstens 320 Zeichen lang sein.
+            auth_type_required: Bitte wähle eine Anmeldeart.
             provider_required: Bitte wähle einen Anbieter.
+            oauth_provider_unsupported: OAuth2 wird nur für Gmail und Outlook unterstützt.
             imap_host_required: Bitte gib den IMAP-Server ein.
             smtp_host_required: Bitte gib den SMTP-Server ein.
             host_too_long: Der Server-Name darf höchstens 255 Zeichen lang sein.

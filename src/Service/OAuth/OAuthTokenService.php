@@ -27,7 +27,7 @@ use Symfony\Component\Clock\ClockInterface;
  * codes, and provider error descriptions are never logged or put in exception
  * messages.
  */
-final readonly class OAuthTokenService
+final readonly class OAuthTokenService implements OAuthAccessTokenProviderInterface
 {
     private const EXPIRY_LEEWAY_SECONDS = 60;
     private const BASE_BACKOFF_SECONDS = 30;
@@ -126,11 +126,7 @@ final readonly class OAuthTokenService
         }
 
         if (null === $account->getEncryptedRefreshToken() || '' === $account->getEncryptedRefreshToken()) {
-            $this->markReconnectRequired($account);
-            $this->logger->warning('OAuth token refresh failed; reconnect required.', [
-                'account_id' => $account->getId()->toRfc4122(),
-                'error_code' => 'OAUTH_RECONNECT_REQUIRED',
-            ]);
+            $this->reconnectRequired($account, 'OAuth token refresh failed; reconnect required.');
 
             throw new OAuthReconnectRequiredException();
         }
@@ -162,11 +158,7 @@ final readonly class OAuthTokenService
             $encryptedRefreshToken = $account->getEncryptedRefreshToken();
 
             if (null === $encryptedRefreshToken || '' === $encryptedRefreshToken) {
-                $this->markReconnectRequired($account);
-                $this->logger->warning('OAuth token refresh failed; reconnect required.', [
-                    'account_id' => $account->getId()->toRfc4122(),
-                    'error_code' => 'OAUTH_RECONNECT_REQUIRED',
-                ]);
+                $this->reconnectRequired($account, 'OAuth token refresh failed; reconnect required.');
 
                 throw new OAuthReconnectRequiredException();
             }
@@ -174,11 +166,7 @@ final readonly class OAuthTokenService
             try {
                 $refreshToken = $this->encryption->decrypt($encryptedRefreshToken);
             } catch (DecryptionFailedException) {
-                $this->markReconnectRequired($account);
-                $this->logger->warning('OAuth token refresh failed; reconnect required.', [
-                    'account_id' => $account->getId()->toRfc4122(),
-                    'error_code' => 'OAUTH_RECONNECT_REQUIRED',
-                ]);
+                $this->reconnectRequired($account, 'OAuth token refresh failed; reconnect required.');
 
                 throw new OAuthReconnectRequiredException();
             }
@@ -190,11 +178,7 @@ final readonly class OAuthTokenService
                 $token = $client->getAccessToken('refresh_token', ['refresh_token' => $refreshToken]);
             } catch (IdentityProviderException $exception) {
                 if ('invalid_grant' === strtolower($exception->getMessage())) {
-                    $this->markReconnectRequired($account);
-                    $this->logger->warning('OAuth token refresh was rejected; reconnect required.', [
-                        'account_id' => $account->getId()->toRfc4122(),
-                        'error_code' => 'OAUTH_RECONNECT_REQUIRED',
-                    ]);
+                    $this->reconnectRequired($account, 'OAuth token refresh was rejected; reconnect required.');
 
                     throw new OAuthReconnectRequiredException();
                 }
@@ -265,11 +249,7 @@ final readonly class OAuthTokenService
         try {
             $accessToken = $this->encryption->decrypt($encryptedAccessToken);
         } catch (DecryptionFailedException) {
-            $this->markReconnectRequired($account);
-            $this->logger->warning('OAuth access token could not be decrypted; reconnect required.', [
-                'account_id' => $account->getId()->toRfc4122(),
-                'error_code' => 'OAUTH_RECONNECT_REQUIRED',
-            ]);
+            $this->reconnectRequired($account, 'OAuth access token could not be decrypted; reconnect required.');
 
             throw new OAuthReconnectRequiredException();
         }
@@ -285,8 +265,18 @@ final readonly class OAuthTokenService
         return $expiresAt > $leewayDeadline ? $accessToken : null;
     }
 
-    private function markReconnectRequired(Account $account): void
+    private function reconnectRequired(Account $account, string $logMessage): void
     {
+        $alreadyMarked = AccountStatus::Disconnected === $account->getStatus()
+            && 'OAUTH_RECONNECT_REQUIRED' === $account->getLastSyncError()
+            && !$account->hasOAuthTokens()
+            && 0 === $account->getTokenRefreshFailureCount()
+            && null === $account->getTokenRefreshRetryAt();
+
+        if ($alreadyMarked) {
+            return;
+        }
+
         $account->setEncryptedAccessToken(null);
         $account->setEncryptedRefreshToken(null);
         $account->setTokenExpiresAt(null);
@@ -295,6 +285,10 @@ final readonly class OAuthTokenService
         $account->setStatus(AccountStatus::Disconnected);
         $account->setLastSyncError('OAUTH_RECONNECT_REQUIRED');
         $this->entityManager->flush();
+        $this->logger->warning($logMessage, [
+            'account_id' => $account->getId()->toRfc4122(),
+            'error_code' => 'OAUTH_RECONNECT_REQUIRED',
+        ]);
     }
 
     private function failRefresh(Account $account, \DateTimeImmutable $now): OAuthTransientException

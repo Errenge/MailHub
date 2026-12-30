@@ -369,3 +369,28 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Konsequenzen:** Weiter mit Block 18 (OAuth2-UI + Integration in IMAP/SMTP
   per XOAUTH2) laut Plan; echte OAuth-Client-Werte folgen in `.env.local` bzw.
   Server-Env, wenn Gmail-/Outlook-Konten verbunden werden.
+
+## 2026-12-30 – Freigabe Block 18 und Weiterbau bis zum Kontotest
+
+- **Entscheidung:** Block 18 (OAuth2-UI: Anmeldeart im Kontoformular,
+  Verbinden/Erneut verbinden/Trennen in der Kontenliste, Callback-Route mit
+  State/PKCE, CSRF und Rate-Limit, Kontozuordnung; XOAUTH2 für IMAP und SMTP
+  inkl. Token-Refresh und Fehler-Mapping; Scheduler-Skip für getrennte
+  OAuth-Konten ohne Token; Tests mit gemocktem HTTP-Client/Token-Fakes) wurde
+  vom Betreiber freigegeben und in `main` übernommen. Der Betreiber möchte ohne
+  Zwischenfreigaben bis zu dem Stand weiterbauen, an dem eigene Konten
+  verbunden und das Programm getestet werden können.
+- **Kontext/Grund:** Review-Agent nach Nachbesserungen ohne offene Befunde
+  (u. a. `offline_access`-Sonderfall bei Microsoft-Scopes, Pflichtfeld/Disabled-
+  Verhalten im OAuth2-Formular, `keepCredentials` beim Wechsel OAuth2 →
+  Passwort, Trennen auch ohne Provider-Konfiguration, idempotentes
+  `reconnectRequired`, Wire-Level-XOAUTH2-Tests); Tests auf dem Server grün
+  (485 Tests, 3882 Prüfungen); `composer audit` sauber; Demo-Daten neu
+  eingespielt.
+- **Alternativen:** Nach jedem weiteren Block einzeln freigeben (verworfen:
+  Der Betreiber möchte zügig zum testbaren Stand mit echten Konten); direkt ohne
+  Block 19 weiter (verworfen: Presets/Hinweise/Provider-Doku erleichtern das
+  Verbinden echter Konten).
+- **Konsequenzen:** Weiter mit Block 19 (Provider-Presets + App-Passwort-
+  Feinschliff) bis zur Kontotest-Bereitschaft; echte Zugangsdaten/OAuth-Client-
+  werte bleiben beim Nutzer bzw. in `.env.local`/Server-Env.

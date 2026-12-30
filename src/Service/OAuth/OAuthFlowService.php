@@ -126,6 +126,28 @@ final readonly class OAuthFlowService
             $refreshToken = null;
         }
 
+        $values = $token->getValues();
+
+        if (isset($values['scope']) && \is_string($values['scope'])) {
+            $grantedScopes = preg_split('/\s+/', trim($values['scope'])) ?: [];
+            $grantedScopes = array_values(array_filter($grantedScopes, static fn (string $scope): bool => '' !== $scope));
+            $normalizeScope = static fn (string $scope): string => strtolower(rtrim($scope, '/'));
+            $normalizedGranted = array_map($normalizeScope, $grantedScopes);
+
+            foreach ($config->scopes as $requiredScope) {
+                // Microsoft never returns offline_access in the granted scope
+                // list; it only controls refresh-token issuance, which is
+                // checked separately when tokens are stored.
+                if ('offline_access' === $normalizeScope($requiredScope)) {
+                    continue;
+                }
+
+                if (!\in_array($normalizeScope($requiredScope), $normalizedGranted, true)) {
+                    throw new OAuthFlowException('Required scopes were not granted.', 'OAUTH_SCOPE_MISSING');
+                }
+            }
+        }
+
         return new OAuthAuthorizationResult(
             tokens: new OAuthTokenSet($accessToken, $refreshToken, $expiresAt),
             accountId: $stored->accountId,

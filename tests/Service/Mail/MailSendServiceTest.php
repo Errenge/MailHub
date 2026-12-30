@@ -23,8 +23,11 @@ use App\Service\Mail\MailDraft;
 use App\Service\Mail\MailHtmlBuilder;
 use App\Service\Mail\MailSendService;
 use App\Service\Mail\MessageHtmlSanitizer;
+use App\Service\OAuth\Exception\OAuthReconnectRequiredException;
+use App\Service\OAuth\Exception\OAuthTransientException;
 use App\Tests\Support\FakeMailboxClient;
 use App\Tests\Support\FakeMailboxSession;
+use App\Tests\Support\FakeOAuthAccessTokenProvider;
 use App\Tests\Support\FakeSmtpTransport;
 use App\Tests\Support\FakeSmtpTransportFactory;
 use Doctrine\DBAL\Connection;
@@ -278,6 +281,56 @@ final class MailSendServiceTest extends KernelTestCase
         self::assertSame(0, $factory->calls);
     }
 
+    public function testOAuthAccountSendsWithAccessTokenAndAppendsToSent(): void
+    {
+        $transport = new FakeSmtpTransport();
+        $session = new FakeMailboxSession();
+        $factory = new FakeSmtpTransportFactory($transport);
+        $oauthTokens = new FakeOAuthAccessTokenProvider();
+        $oauthTokens->token = 'oauth-access-token';
+        $service = $this->createService($transport, $session, $factory, oauthTokens: $oauthTokens);
+        $account = $this->createOAuthAccount();
+        $this->createSentFolder($account);
+        $this->entityManager->flush();
+
+        $result = $service->send($account, new MailDraft(
+            to: ['recipient@example.com'],
+            subject: 'OAuth send',
+            text: 'Text',
+        ));
+
+        self::assertTrue($result->wasSavedToSent());
+        self::assertSame(1, $oauthTokens->calls);
+        self::assertSame($account, $oauthTokens->lastAccount);
+        self::assertSame(1, $factory->calls);
+        self::assertSame($account, $factory->lastAccount);
+        self::assertSame('oauth-access-token', $factory->lastPassword);
+        self::assertSame(1, $transport->attempts);
+        self::assertCount(1, $session->actionCalls);
+    }
+
+    public function testOAuthCredentialErrorsAreMappedWithoutSmtp(): void
+    {
+        $transport = new FakeSmtpTransport();
+        $factory = new FakeSmtpTransportFactory($transport);
+        $oauthTokens = new FakeOAuthAccessTokenProvider();
+        $service = $this->createService($transport, new FakeMailboxSession(), $factory, oauthTokens: $oauthTokens);
+        $account = $this->createOAuthAccount();
+        $this->createSentFolder($account);
+        $this->entityManager->flush();
+        $draft = new MailDraft(to: ['recipient@example.com'], subject: 'OAuth error', text: 'Text');
+
+        $oauthTokens->exception = new OAuthReconnectRequiredException();
+        $this->assertMailSendError('OAUTH_RECONNECT_REQUIRED', static fn () => $service->send($account, $draft));
+
+        $oauthTokens->exception = new OAuthTransientException('OAuth token refresh failed.', 'OAUTH_REFRESH_BACKOFF');
+        $this->assertMailSendError('OAUTH_REFRESH_BACKOFF', static fn () => $service->send($account, $draft));
+
+        self::assertSame(2, $oauthTokens->calls);
+        self::assertSame(0, $transport->attempts);
+        self::assertSame(0, $factory->calls);
+    }
+
     public function testCredentialErrorsAreMappedWithoutSmtp(): void
     {
         $transport = new FakeSmtpTransport();
@@ -401,6 +454,7 @@ final class MailSendServiceTest extends KernelTestCase
         ?int $maxTotalBytes = null,
         ?int $maxMessageBytes = null,
         ?FakeMailboxClient $client = null,
+        ?FakeOAuthAccessTokenProvider $oauthTokens = null,
     ): MailSendService {
         return new MailSendService(
             $this->encryption,
@@ -417,6 +471,7 @@ final class MailSendServiceTest extends KernelTestCase
             new MessageHtmlSanitizer(),
             $this->sendLimiter,
             $maxMessageBytes ?? 300000,
+            $oauthTokens,
         );
     }
 
@@ -460,6 +515,25 @@ final class MailSendServiceTest extends KernelTestCase
         $this->entityManager->persist($folder);
 
         return $folder;
+    }
+
+    private function createOAuthAccount(string $emailAddress = 'oauth@example.com'): Account
+    {
+        $account = new Account(
+            name: 'OAuth Mail',
+            emailAddress: $emailAddress,
+            provider: MailProvider::Gmail,
+            imapHost: 'imap.gmail.com',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.gmail.com',
+            smtpPort: 587,
+            smtpTlsMode: TlsMode::Starttls,
+            authType: AuthType::OAuth2,
+        );
+        $this->entityManager->persist($account);
+
+        return $account;
     }
 
     private function writeInputFile(string $name, string $contents): string

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Imap;
 
 use App\Entity\Account;
+use App\Enum\AuthType;
 use App\Enum\TlsMode;
 use DirectoryTree\ImapEngine\MailboxInterface;
 
@@ -18,7 +19,7 @@ final readonly class ImapEngineMailboxFactory implements MailboxFactoryInterface
         }
     }
 
-    public function create(Account $account, #[\SensitiveParameter] string $password): MailboxInterface
+    public function create(Account $account, #[\SensitiveParameter] string $credential): MailboxInterface
     {
         return new MailboxWithUidExpunge([
             'host' => $account->getImapHost(),
@@ -31,8 +32,8 @@ final readonly class ImapEngineMailboxFactory implements MailboxFactoryInterface
             'timeout' => $this->timeoutSeconds,
             'debug' => false,
             'username' => $account->getEmailAddress(),
-            'password' => $password,
-            'authentication' => 'plain',
+            'password' => $credential,
+            'authentication' => AuthType::OAuth2 === $account->getAuthType() ? 'oauth' : 'plain',
         ]);
     }
 }

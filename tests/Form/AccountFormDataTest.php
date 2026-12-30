@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Form;
 
+use App\Entity\Account;
+use App\Enum\AuthType;
+use App\Enum\MailProvider;
+use App\Enum\TlsMode;
 use App\Form\AccountFormData;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\ConstraintViolationInterface;
@@ -53,10 +57,31 @@ final class AccountFormDataTest extends KernelTestCase
         $data = new AccountFormData();
         $data->name = 'Work Mail';
         $data->emailAddress = 'work@example.com';
+        $data->hasStoredPassword = true;
         $data->keepCredentials = true;
         $data->password = '';
 
         self::assertCount(0, $this->validator()->validate($data));
+    }
+
+    public function testKeepCredentialsWithoutStoredPasswordRequiresPassword(): void
+    {
+        $data = new AccountFormData();
+        $data->name = 'Work Mail';
+        $data->emailAddress = 'work@example.com';
+        $data->authType = AuthType::Password;
+        $data->provider = MailProvider::Gmail;
+        $data->keepCredentials = true;
+        $data->hasStoredPassword = false;
+        $data->password = '';
+
+        $violations = iterator_to_array($this->validator()->validate($data));
+
+        self::assertCount(1, $violations);
+        $violation = $violations[0] ?? null;
+        self::assertInstanceOf(ConstraintViolationInterface::class, $violation);
+        self::assertSame('password', $violation->getPropertyPath());
+        self::assertSame('Bitte gib das Passwort ein.', (string) $violation->getMessage());
     }
 
     public function testEditWithoutKeepCredentialsRequiresPassword(): void
@@ -81,6 +106,7 @@ final class AccountFormDataTest extends KernelTestCase
         $data = new AccountFormData();
         $data->name = 'Work Mail';
         $data->emailAddress = 'work@example.com';
+        $data->hasStoredPassword = true;
         $data->keepCredentials = true;
         $data->password = 'new-secret';
 
@@ -115,6 +141,52 @@ final class AccountFormDataTest extends KernelTestCase
             self::assertSame('emailAddress', $violation->getPropertyPath(), $email);
             self::assertSame('Bitte gib eine gültige E-Mail-Adresse ein.', (string) $violation->getMessage(), $email);
         }
+    }
+
+    public function testOAuth2CreateDataIsValidWithoutPassword(): void
+    {
+        $data = $this->validData();
+        $data->authType = AuthType::OAuth2;
+        $data->provider = MailProvider::Gmail;
+        $data->password = '';
+
+        self::assertCount(0, $this->validator()->validate($data));
+    }
+
+    public function testOAuth2RequiresOAuthCapableProvider(): void
+    {
+        $data = $this->validData();
+        $data->authType = AuthType::OAuth2;
+        $data->provider = MailProvider::Gmx;
+        $data->password = '';
+
+        self::assertSame(
+            'OAuth2 wird nur für Gmail und Outlook unterstützt.',
+            $this->singleMessage($this->validator()->validate($data), 'provider'),
+        );
+    }
+
+    public function testFromAccountMapsAuthTypeAndKeepCredentials(): void
+    {
+        $oauthAccount = new Account(
+            name: 'OAuth Mail',
+            emailAddress: 'user@gmail.com',
+            provider: MailProvider::Gmail,
+            imapHost: 'imap.gmail.com',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.gmail.com',
+            smtpPort: 587,
+            smtpTlsMode: TlsMode::Starttls,
+            authType: AuthType::OAuth2,
+        );
+
+        $data = AccountFormData::fromAccount($oauthAccount);
+
+        self::assertSame(AuthType::OAuth2, $data->authType);
+        self::assertFalse($data->keepCredentials);
+        self::assertFalse($data->hasStoredPassword);
+        self::assertSame(MailProvider::Gmail, $data->provider);
     }
 
     public function testHostByteLengthLimitMatchesEntity(): void

@@ -21,11 +21,11 @@ final class FakeSmtpTransportFactory implements SmtpTransportFactoryInterface
     ) {
     }
 
-    public function create(Account $account, #[\SensitiveParameter] string $password): TransportInterface
+    public function create(Account $account, #[\SensitiveParameter] string $credential): TransportInterface
     {
         ++$this->calls;
         $this->lastAccount = $account;
-        $this->lastPassword = $password;
+        $this->lastPassword = $credential;
 
         return $this->transport;
     }

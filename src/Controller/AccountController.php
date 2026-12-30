@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Account;
+use App\Enum\AuthType;
 use App\Form\AccountFormData;
 use App\Form\AccountFormType;
 use App\Message\SyncAccountMessage;
@@ -14,6 +15,10 @@ use App\Service\Account\AccountErrorMessageResolver;
 use App\Service\Account\AccountService;
 use App\Service\Folder\FolderTreeBuilder;
 use App\Service\Imap\Exception\ImapException;
+use App\Service\OAuth\Exception\OAuthException;
+use App\Service\OAuth\OAuthFlowService;
+use App\Service\OAuth\OAuthProvider;
+use App\Service\OAuth\OAuthProviderConfigProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +37,8 @@ final class AccountController extends AbstractController
         private readonly AccountConnectionTester $connectionTester,
         private readonly AccountErrorMessageResolver $errorMessages,
         private readonly FolderTreeBuilder $folderTree,
+        private readonly OAuthFlowService $oauthFlow,
+        private readonly OAuthProviderConfigProvider $oauthConfigs,
         private readonly MessageBusInterface $bus,
         private readonly TranslatorInterface $translator,
         #[Autowire(service: 'limiter.account_test')]
@@ -47,10 +54,16 @@ final class AccountController extends AbstractController
         $items = [];
 
         foreach ($this->accounts->findAllOrderedByName() as $account) {
+            $oauthProvider = AuthType::OAuth2 === $account->getAuthType()
+                ? OAuthProvider::fromMailProvider($account->getProvider())
+                : null;
             $items[] = [
                 'account' => $account,
                 'errorMessage' => $this->errorMessages->resolve($account->getLastSyncError()),
                 'folders' => $this->folderTree->build($account),
+                'canConnectOAuth' => null !== $oauthProvider,
+                'oauthConfigured' => null !== $oauthProvider && $this->oauthConfigs->isConfigured($oauthProvider),
+                'hasOAuthTokens' => $account->hasOAuthTokens(),
             ];
         }
 
@@ -125,6 +138,60 @@ final class AccountController extends AbstractController
         return $this->redirectToRoute('app_accounts_index');
     }
 
+    #[Route('/accounts/{id}/oauth/connect', name: 'app_account_oauth_connect', methods: ['POST'])]
+    public function connectOAuth(string $id, Request $request): Response
+    {
+        $account = $this->findAccount($id);
+        $this->assertValidCsrfToken($request, 'account_oauth_connect_'.$account->getId()->toRfc4122());
+
+        if (!$this->consumeRateLimit($this->accountActionLimiter, 'account-actions', $request)) {
+            return $this->redirectToRoute('app_accounts_index');
+        }
+
+        $provider = AuthType::OAuth2 === $account->getAuthType()
+            ? OAuthProvider::fromMailProvider($account->getProvider())
+            : null;
+
+        if (null === $provider) {
+            $this->addFlash('error', $this->translator->trans('account.error_codes.OAUTH_AUTH_TYPE_INVALID'));
+
+            return $this->redirectToRoute('app_accounts_index');
+        }
+
+        try {
+            $authorizationUrl = $this->oauthFlow->startAuthorization($provider, $account->getId()->toRfc4122());
+        } catch (OAuthException $exception) {
+            $this->addOAuthErrorFlash($exception);
+
+            return $this->redirectToRoute('app_accounts_index');
+        }
+
+        return $this->redirect($authorizationUrl);
+    }
+
+    #[Route('/accounts/{id}/oauth/disconnect', name: 'app_account_oauth_disconnect', methods: ['POST'])]
+    public function disconnectOAuth(string $id, Request $request): Response
+    {
+        $account = $this->findAccount($id);
+        $this->assertValidCsrfToken($request, 'account_oauth_disconnect_'.$account->getId()->toRfc4122());
+
+        if (!$this->consumeRateLimit($this->accountActionLimiter, 'account-actions', $request)) {
+            return $this->redirectToRoute('app_accounts_index');
+        }
+
+        if (AuthType::OAuth2 !== $account->getAuthType()) {
+            $this->addFlash('error', $this->translator->trans('account.error_codes.OAUTH_AUTH_TYPE_INVALID'));
+
+            return $this->redirectToRoute('app_accounts_index');
+        }
+
+        $name = $account->getName();
+        $this->accountService->disconnect($account);
+        $this->addFlash('success', $this->translator->trans('account.oauth.flash.disconnected', ['%name%' => $name]));
+
+        return $this->redirectToRoute('app_accounts_index');
+    }
+
     #[Route('/accounts/{id}/sync', name: 'app_account_sync', methods: ['POST'])]
     public function sync(string $id, Request $request): Response
     {
@@ -161,6 +228,14 @@ final class AccountController extends AbstractController
     private function findAccount(string $id): Account
     {
         return $this->accounts->findOneById($id) ?? throw $this->createNotFoundException();
+    }
+
+    private function addOAuthErrorFlash(OAuthException $exception): void
+    {
+        $reason = $this->errorMessages->resolve($exception->getErrorCode());
+        $this->addFlash('error', $this->translator->trans('account.oauth.flash.action_failed', [
+            '%reason%' => $reason ?? $this->translator->trans('account.error_codes.unknown'),
+        ]));
     }
 
     private function assertValidCsrfToken(Request $request, string $tokenId): void

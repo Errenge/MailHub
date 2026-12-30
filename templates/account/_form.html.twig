@@ -13,6 +13,7 @@
             <legend class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ 'account.form.section_account'|trans }}</legend>
             {{ form_row(form.name) }}
             {{ form_row(form.emailAddress) }}
+            {{ form_row(form.authType) }}
             {{ form_row(form.provider) }}
             <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">{{ 'account.form.hint_presets'|trans }}</p>
         </fieldset>
@@ -33,10 +34,13 @@
 
         <fieldset class="space-y-4">
             <legend class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ 'account.form.section_credentials'|trans }}</legend>
-            {% if is_edit %}
-                {{ form_row(form.keepCredentials) }}
-            {% endif %}
-            {{ form_row(form.password) }}
+            <div data-provider-preset-target="passwordFields" class="{{ form.authType.vars.value == 'oauth2' ? 'hidden' : '' }} space-y-4">
+                {% if is_edit %}
+                    {{ form_row(form.keepCredentials) }}
+                {% endif %}
+                {{ form_row(form.password) }}
+            </div>
+            <p data-provider-preset-target="oauthHint" class="{{ form.authType.vars.value == 'oauth2' ? '' : 'hidden' }} text-sm leading-6 text-slate-600 dark:text-slate-400">{{ 'account.form.oauth_hint'|trans }}</p>
         </fieldset>
     </div>
 

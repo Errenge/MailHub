@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Service\Mail;
 
 use App\Entity\Account;
+use App\Enum\AuthType;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Service\Mail\DemoSmtpTransport;
 use App\Service\Mail\SmtpTransportFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Mailer\Transport\Smtp\Auth\XOAuth2Authenticator;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 
@@ -54,6 +56,64 @@ final class SmtpTransportFactoryTest extends TestCase
         self::assertSame(587, $stream->getPort());
         self::assertFalse($stream->isTLS());
         self::assertSame(5.0, $stream->getTimeout());
+    }
+
+    public function testCreatesOAuthTransportWithXoauth2Only(): void
+    {
+        $account = new Account(
+            name: 'OAuth Mail',
+            emailAddress: 'oauth@mailhub.test',
+            provider: MailProvider::Gmail,
+            imapHost: 'imap.gmail.com',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.gmail.com',
+            smtpPort: 587,
+            smtpTlsMode: TlsMode::Starttls,
+            authType: AuthType::OAuth2,
+        );
+        $factory = new SmtpTransportFactory(15, 'dev');
+
+        $transport = $factory->create($account, 'oauth-access-token');
+
+        self::assertInstanceOf(EsmtpTransport::class, $transport);
+        self::assertSame('oauth@mailhub.test', $transport->getUsername());
+        self::assertSame('oauth-access-token', $transport->getPassword());
+        self::assertTrue($transport->isAutoTls());
+        self::assertTrue($transport->isTlsRequired());
+
+        $property = new \ReflectionProperty(EsmtpTransport::class, 'authenticators');
+        $authenticators = $property->getValue($transport);
+        self::assertIsArray($authenticators);
+        self::assertCount(1, $authenticators);
+        $authenticator = $authenticators[0] ?? null;
+        self::assertInstanceOf(XOAuth2Authenticator::class, $authenticator);
+
+        $spy = new class extends EsmtpTransport {
+            /** @var list<string> */
+            public array $commands = [];
+
+            public function __construct()
+            {
+                parent::__construct('smtp.gmail.com', 587, false);
+            }
+
+            /**
+             * @param list<int> $codes
+             */
+            public function executeCommand(string $command, array $codes): string
+            {
+                $this->commands[] = $command;
+
+                return "235 2.7.0 Accepted\r\n";
+            }
+        };
+        $spy->setUsername('oauth@mailhub.test');
+        $spy->setPassword('oauth-access-token');
+        $authenticator->authenticate($spy);
+
+        $expected = 'AUTH XOAUTH2 '.base64_encode("user=oauth@mailhub.test\1auth=Bearer oauth-access-token\1\1")."\r\n";
+        self::assertSame([$expected], $spy->commands);
     }
 
     public function testUsesDemoTransportOnlyForDemoAccountsInDevAndTest(): void

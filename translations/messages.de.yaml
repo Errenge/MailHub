@@ -209,6 +209,9 @@ account:
         never_synced: Noch nie synchronisiert
         actions_label: 'Aktionen für %name%'
         folders_title: Ordner
+    auth_type:
+        password: Passwort
+        oauth2: OAuth2
     provider:
         gmx: GMX
         custom: Eigene Domain
@@ -241,6 +244,17 @@ account:
         cancel: Abbrechen
     delete:
         confirm: 'Konto „%name%“ und alle lokal gespeicherten Daten wirklich entfernen?'
+    oauth:
+        connect: Verbinden
+        reconnect: Erneut verbinden
+        disconnect: Trennen
+        not_configured: OAuth2 ist für diesen Anbieter nicht konfiguriert. Hinterlege Client-ID und Secret in der lokalen bzw. Server-Konfiguration.
+        disconnect_confirm: 'OAuth2-Verbindung für „%name%“ trennen? Lokale E-Mails bleiben erhalten; zum Synchronisieren und Senden ist eine erneute Verbindung nötig.'
+        flash:
+            connected: 'Konto „%name%“ wurde verbunden.'
+            disconnected: 'Konto „%name%“ wurde getrennt.'
+            connect_failed: 'OAuth2-Verbindung fehlgeschlagen: %reason%'
+            action_failed: 'OAuth2-Aktion fehlgeschlagen: %reason%'
     new:
         title: Konto hinzufügen
         heading: Neues E-Mail-Konto
@@ -254,6 +268,7 @@ account:
         section_credentials: Zugangsdaten
         name: Anzeigename
         email: E-Mail-Adresse
+        auth_type: Anmeldeart
         provider: Anbieter
         imap_host: IMAP-Server
         imap_port: IMAP-Port
@@ -267,6 +282,7 @@ account:
         password_help_edit: Nur ausfüllen, wenn du das Passwort ändern möchtest; entferne dafür das Häkchen „Zugangsdaten unverändert lassen“.
         keep_credentials: Zugangsdaten unverändert lassen
         keep_credentials_help: Aktiviert lassen, um das gespeicherte Passwort zu behalten.
+        oauth_hint: Bei OAuth2 speicherst du kein Passwort. Nach dem Speichern verbindest du das Gmail- oder Outlook-Konto über den Anbieter.
         submit_create: Konto speichern
         submit_edit: Änderungen speichern
         hint_presets: Bei GMX, Gmail und Outlook werden Server, Ports und Verschlüsselung passend vorbelegt; bei eigener Domain kannst du sie frei eintragen.
@@ -349,3 +365,14 @@ account:
         OAUTH_REFRESH_FAILED: Das Zugriffstoken konnte nicht erneuert werden. Bitte versuche es später erneut.
         OAUTH_REFRESH_BACKOFF: Das Zugriffstoken konnte nicht erneuert werden. Bitte versuche es später erneut.
         OAUTH_REFRESH_IN_PROGRESS: Das Zugriffstoken wird gerade erneuert. Bitte versuche es gleich noch einmal.
+        OAUTH_INVALID_ACCOUNT: Die OAuth2-Zuordnung zu diesem Konto ist ungültig. Bitte starte die Verbindung erneut.
+        OAUTH_ACCESS_DENIED: Der Zugriff wurde beim Anbieter verweigert.
+        OAUTH_AUTHORIZATION_FAILED: Die Autorisierung beim Anbieter ist fehlgeschlagen.
+        OAUTH_STATE_INVALID: Die OAuth2-Anfrage ist ungültig oder abgelaufen. Bitte starte die Verbindung erneut.
+        OAUTH_STATE_EXPIRED: Die OAuth2-Anfrage ist abgelaufen. Bitte starte die Verbindung erneut.
+        OAUTH_CODE_INVALID: Der Autorisierungscode ist ungültig oder abgelaufen. Bitte starte die Verbindung erneut.
+        OAUTH_CODE_EXCHANGE_FAILED: Der Autorisierungscode konnte nicht eingelöst werden. Bitte versuche es erneut.
+        OAUTH_TOKEN_RESPONSE_INVALID: Die Antwort des Anbieters war unvollständig. Bitte versuche es erneut.
+        OAUTH_REFRESH_TOKEN_MISSING: Der Anbieter hat kein Refresh-Token geliefert. Bitte verbinde das Konto erneut.
+        OAUTH_SCOPE_MISSING: Nicht alle erforderlichen Berechtigungen wurden erteilt. Bitte verbinde das Konto erneut und stimme allen Zugriffen zu.
+        OAUTH_FLOW_FAILED: Der OAuth2-Ablauf ist fehlgeschlagen. Bitte versuche es erneut.

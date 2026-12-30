@@ -134,7 +134,13 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   exponentielles Backoff, `invalid_grant` → `disconnected`,
   `storeInitialTokens` unter Lock, Tests mit gemocktem HTTP-Client; freigegeben
   und in `main`.
-- **Nächster Block 18:** OAuth2-UI + Integration in IMAP/SMTP (XOAUTH2).
+- **Block 18 (2026-12-30):** OAuth2-UI + Integration in IMAP/SMTP (Anmeldeart
+  im Kontoformular, Verbinden/Reconnect/Trennen mit CSRF/State/Rate-Limit,
+  Callback-Route, verschlüsselte Token, XOAUTH2 für IMAP/SMTP, Fehler-Mapping,
+  Scope-Prüfung, Scheduler-Skip für getrennte OAuth-Konten ohne Token); Tests;
+  freigegeben und in `main`.
+- **Nächster Block 19:** Provider-Presets + App-Passwort-Feinschliff (bis zur
+  Kontotest-Bereitschaft).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

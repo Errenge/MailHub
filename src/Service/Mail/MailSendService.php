@@ -16,6 +16,8 @@ use App\Service\Mail\Attachment\MailAttachmentValidator;
 use App\Service\Mail\Attachment\OutgoingAttachmentStorage;
 use App\Service\Mail\Attachment\StoredAttachment;
 use App\Service\Mail\Exception\MailSendException;
+use App\Service\OAuth\Exception\OAuthException;
+use App\Service\OAuth\OAuthAccessTokenProviderInterface;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\SentMessage;
@@ -42,6 +44,7 @@ final readonly class MailSendService
         private MessageHtmlSanitizer $htmlSanitizer,
         private RateLimiterFactory $sendLimiter,
         private int $maxMessageBytes,
+        private ?OAuthAccessTokenProviderInterface $oauthTokens = null,
     ) {
         if ($maxMessageBytes < 1) {
             throw new \InvalidArgumentException('Max message size must be positive.');
@@ -56,7 +59,7 @@ final readonly class MailSendService
         $storedAttachments = [];
 
         try {
-            $password = $this->resolvePassword($account);
+            $credential = $this->resolveCredential($account);
             [$text, $html] = $this->resolveBodies($draft);
             $subject = trim($draft->subject);
 
@@ -115,7 +118,7 @@ final readonly class MailSendService
                 throw new MailSendException('Too many emails sent for this account.', 'MAIL_SEND_RATE_LIMITED');
             }
 
-            $transport = $this->transportFactory->create($account, $password);
+            $transport = $this->transportFactory->create($account, $credential);
             $envelope = new Envelope(new Address($account->getEmailAddress()), array_merge($to, $cc, $bcc));
             $sent = $this->sendViaTransport($transport, $rawMessage, $envelope);
 
@@ -133,10 +136,18 @@ final readonly class MailSendService
         }
     }
 
-    private function resolvePassword(Account $account): string
+    private function resolveCredential(Account $account): string
     {
-        if (AuthType::Password !== $account->getAuthType()) {
-            throw new MailSendException('Unsupported authentication type.', 'MAIL_SEND_AUTH_TYPE_UNSUPPORTED');
+        if (AuthType::OAuth2 === $account->getAuthType()) {
+            if (null === $this->oauthTokens) {
+                throw new MailSendException('OAuth authentication is not configured.', 'MAIL_SEND_AUTH_TYPE_UNSUPPORTED');
+            }
+
+            try {
+                return $this->oauthTokens->getValidAccessToken($account);
+            } catch (OAuthException $exception) {
+                throw new MailSendException('OAuth authentication failed.', $exception->getErrorCode(), $exception);
+            }
         }
 
         $encryptedPassword = $account->getEncryptedPassword();

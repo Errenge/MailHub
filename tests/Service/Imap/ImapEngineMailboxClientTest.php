@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Imap;
 
 use App\Entity\Account;
+use App\Enum\AuthType;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Service\Crypto\EncryptionService;
@@ -14,7 +15,10 @@ use App\Service\Imap\Exception\ImapConnectionException;
 use App\Service\Imap\Exception\ImapOperationException;
 use App\Service\Imap\ImapEngineMailboxClient;
 use App\Service\Imap\RemoteFolder;
+use App\Service\OAuth\Exception\OAuthReconnectRequiredException;
+use App\Service\OAuth\Exception\OAuthTransientException;
 use App\Tests\Support\FakeMailboxFactory;
+use App\Tests\Support\FakeOAuthAccessTokenProvider;
 use DirectoryTree\ImapEngine\Collections\FolderCollection;
 use DirectoryTree\ImapEngine\Connection\ImapCommand;
 use DirectoryTree\ImapEngine\Connection\Responses\TaggedResponse;
@@ -60,6 +64,81 @@ final class ImapEngineMailboxClientTest extends TestCase
         self::assertSame('Sent Items', $folders[1]->path);
         self::assertSame(['\Sent', '\HasNoChildren'], $folders[1]->flags);
         self::assertTrue($folders[1]->hasFlag('\sent'));
+    }
+
+    public function testOAuthAccountUsesValidAccessTokenForMailboxFactory(): void
+    {
+        $encryption = new EncryptionService(self::VALID_KEY);
+        $account = $this->createOAuthAccount('oauth@mailhub.test');
+        $mailbox = new FakeMailbox(folders: [new FakeFolder('INBOX', ['\HasNoChildren'], [], '/')]);
+        $factory = new FakeMailboxFactory($mailbox);
+        $tokens = new FakeOAuthAccessTokenProvider();
+        $tokens->token = 'oauth-access-token';
+        $client = new ImapEngineMailboxClient($encryption, $factory, 'test', $tokens);
+
+        $folders = $client->listFolders($account);
+
+        self::assertSame($account, $tokens->lastAccount);
+        self::assertSame(1, $tokens->calls);
+        self::assertSame($account, $factory->lastAccount);
+        self::assertSame('oauth-access-token', $factory->lastPassword);
+        self::assertCount(1, $folders);
+        self::assertNotInstanceOf(DemoMailboxSession::class, $client->openSession($account));
+    }
+
+    public function testOAuthReconnectRequiredIsMappedToAuthenticationError(): void
+    {
+        $encryption = new EncryptionService(self::VALID_KEY);
+        $account = $this->createOAuthAccount();
+        $factory = new FakeMailboxFactory(new FakeMailbox());
+        $tokens = new FakeOAuthAccessTokenProvider();
+        $tokens->exception = new OAuthReconnectRequiredException();
+        $client = new ImapEngineMailboxClient($encryption, $factory, 'prod', $tokens);
+
+        try {
+            $client->listFolders($account);
+            self::fail('Expected ImapAuthenticationException.');
+        } catch (ImapAuthenticationException $exception) {
+            self::assertSame('OAUTH_RECONNECT_REQUIRED', $exception->getErrorCode());
+            self::assertSame('OAuth authentication failed.', $exception->getMessage());
+            self::assertStringNotContainsString('oauth-access-token', $exception->getMessage());
+        }
+
+        self::assertNull($factory->lastAccount);
+    }
+
+    public function testOAuthTransientFailureIsMappedWithRetryableCode(): void
+    {
+        $encryption = new EncryptionService(self::VALID_KEY);
+        $account = $this->createOAuthAccount();
+        $factory = new FakeMailboxFactory(new FakeMailbox());
+        $tokens = new FakeOAuthAccessTokenProvider();
+        $tokens->exception = new OAuthTransientException('OAuth token refresh failed.', 'OAUTH_REFRESH_FAILED');
+        $client = new ImapEngineMailboxClient($encryption, $factory, 'prod', $tokens);
+
+        try {
+            $client->listFolders($account);
+            self::fail('Expected ImapAuthenticationException.');
+        } catch (ImapAuthenticationException $exception) {
+            self::assertSame('OAUTH_REFRESH_FAILED', $exception->getErrorCode());
+            self::assertStringNotContainsString('oauth-access-token', $exception->getMessage());
+        }
+
+        self::assertNull($factory->lastAccount);
+    }
+
+    public function testOAuthAccountWithoutTokenProviderIsRejected(): void
+    {
+        $encryption = new EncryptionService(self::VALID_KEY);
+        $account = $this->createOAuthAccount();
+        $client = new ImapEngineMailboxClient($encryption, new FakeMailboxFactory(new FakeMailbox()));
+
+        try {
+            $client->listFolders($account);
+            self::fail('Expected ImapAuthenticationException.');
+        } catch (ImapAuthenticationException $exception) {
+            self::assertSame('IMAP_AUTH_TYPE_UNSUPPORTED', $exception->getErrorCode());
+        }
     }
 
     public function testDisconnectsAfterSuccessfulFolderList(): void
@@ -256,5 +335,21 @@ final class ImapEngineMailboxClientTest extends TestCase
         $account->setEncryptedPassword($encryptedPassword);
 
         return $account;
+    }
+
+    private function createOAuthAccount(string $emailAddress = 'user@example.com'): Account
+    {
+        return new Account(
+            name: 'OAuth Mail',
+            emailAddress: $emailAddress,
+            provider: MailProvider::Gmail,
+            imapHost: 'imap.gmail.com',
+            imapPort: 993,
+            imapTlsMode: TlsMode::Implicit,
+            smtpHost: 'smtp.gmail.com',
+            smtpPort: 587,
+            smtpTlsMode: TlsMode::Starttls,
+            authType: AuthType::OAuth2,
+        );
     }
 }

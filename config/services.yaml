@@ -28,6 +28,7 @@ services:
     App\Service\Imap\ImapEngineMailboxClient:
         arguments:
             $environment: '%kernel.environment%'
+            $oauthTokens: '@App\Service\OAuth\OAuthTokenService'
 
     App\Service\Mail\SmtpTransportFactoryInterface: '@App\Service\Mail\SmtpTransportFactory'
     App\Service\Mail\SmtpTransportFactory:
@@ -43,6 +44,7 @@ services:
         arguments:
             $sendLimiter: '@limiter.mail_send'
             $maxMessageBytes: '%env(int:MAIL_SEND_MAX_MESSAGE_BYTES)%'
+            $oauthTokens: '@App\Service\OAuth\OAuthTokenService'
 
     mailhub.lock.sync_store:
         class: Symfony\Component\Lock\Store\DoctrineDbalPostgreSqlStore
@@ -63,6 +65,8 @@ services:
     App\Service\OAuth\OAuthTokenRefreshLock:
         arguments:
             $lockFactory: '@mailhub.lock.oauth_factory'
+
+    App\Service\OAuth\OAuthAccessTokenProviderInterface: '@App\Service\OAuth\OAuthTokenService'
 
     App\Service\OAuth\OAuthProviderConfigProvider:
         arguments:

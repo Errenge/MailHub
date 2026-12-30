@@ -372,6 +372,12 @@ class Account
         $this->touch();
     }
 
+    public function hasOAuthTokens(): bool
+    {
+        return (null !== $this->encryptedAccessToken && '' !== $this->encryptedAccessToken)
+            || (null !== $this->encryptedRefreshToken && '' !== $this->encryptedRefreshToken);
+    }
+
     public function __toString(): string
     {
         return \sprintf('%s <%s>', $this->name, $this->emailAddress);

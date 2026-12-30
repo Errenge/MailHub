@@ -89,6 +89,14 @@ ansehen. Aktionen („Verbindung testen“, „Sync jetzt“, „Entfernen“) s
 CSRF geschützt; „Entfernen“ nutzt den Bestätigungsdialog und räumt lokale Daten
 inklusive Anhangsdateien auf. Passwörter werden nie angezeigt.
 
+**Gmail/Outlook per OAuth2:** Im Kontoformular die Anmeldeart „OAuth2“ wählen
+(kein Passwort nötig) und speichern; anschließend in der Kontenliste
+„Verbinden“ anklicken und beim Anbieter zustimmen. Voraussetzung sind
+Client-ID, Secret und Redirect-URI in `.env.local` bzw. der Server-Umgebung
+(siehe „Lokale Entwicklung“; Redirect-URIs müssen exakt beim Anbieter
+registriert sein). „Erneut verbinden“ erneuert die Zustimmung, „Trennen“ löscht
+die gespeicherten Token; lokale E-Mails bleiben erhalten.
+
 Alternativ per Kommandozeile im Container:
 
 - `docker compose exec php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe; ohne `-T` ausführen, damit die Eingabe nicht echoet wird). `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
@@ -149,7 +157,8 @@ Alternativ per Kommandozeile im Container:
 - Block 15 abgeschlossen: Senden-Kern + Anhang-Validierung (SMTP mit TLS-Prüfung, Text-/HTML-Alternative, Header/Threading, Anhangs-Allowlist/Größenlimits/Temp-Cleanup, Rate-Limit pro Konto, IMAP-`APPEND` in „Gesendet“ mit separatem Fehlerpfad, CLI `app:mail:send`).
 - Block 16 abgeschlossen: Verfassen-/Antworten-/Weiterleiten-UI inkl. Anhang-Upload/Entfernen, Validierung, CSRF, Demo-SMTP-Simulation und angepassten Upload-Limits.
 - Block 17 abgeschlossen: OAuth2-Kern für Google/Microsoft (Provider-Konfiguration, PKCE/State-Flow, verschlüsselte Tokens, Cross-Process-Refresh-Lock, Backoff, `invalid_grant`-Behandlung, ADR 0009).
-- Nächster Schritt: Block 18 – OAuth2-UI + Integration in IMAP/SMTP (XOAUTH2).
+- Block 18 abgeschlossen: OAuth2-UI (Anmeldeart, Verbinden/Reconnect/Trennen, Callback mit State/CSRF/Rate-Limit) und XOAUTH2 für IMAP/SMTP.
+- Nächster Schritt: Block 19 – Provider-Presets + App-Passwort-Feinschliff bis zur Kontotest-Bereitschaft.
 
 ## Anmeldung
 

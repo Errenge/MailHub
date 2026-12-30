@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Enum\AuthType;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use Symfony\Component\Form\AbstractType;
@@ -34,6 +35,16 @@ final class AccountFormType extends AbstractType
                 'label' => 'account.form.email',
                 'empty_data' => '',
                 'attr' => ['autocomplete' => 'email'],
+            ])
+            ->add('authType', EnumType::class, [
+                'class' => AuthType::class,
+                'label' => 'account.form.auth_type',
+                'choice_label' => static fn (AuthType $authType): string => 'account.auth_type.'.$authType->value,
+                'choice_translation_domain' => 'messages',
+                'attr' => [
+                    'data-provider-preset-target' => 'authType',
+                    'data-action' => 'change->provider-preset#authTypeChanged',
+                ],
             ])
             ->add('provider', EnumType::class, [
                 'class' => MailProvider::class,
@@ -87,7 +98,9 @@ final class AccountFormType extends AbstractType
         $builder->add('password', PasswordType::class, [
             'label' => $isEdit ? 'account.form.password_edit' : 'account.form.password',
             'help' => $isEdit ? 'account.form.password_help_edit' : 'account.form.password_help',
-            'required' => !$isEdit,
+            // Validation happens server-side; the HTML required attribute would
+            // block OAuth2 submissions where the password block is hidden.
+            'required' => false,
             'always_empty' => true,
             'empty_data' => '',
             'attr' => ['autocomplete' => 'new-password'],

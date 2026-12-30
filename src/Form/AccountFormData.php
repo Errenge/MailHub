@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Form;
 
 use App\Entity\Account;
+use App\Enum\AuthType;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -19,6 +20,9 @@ final class AccountFormData
     public string $name = '';
 
     public string $emailAddress = '';
+
+    #[Assert\NotNull(message: 'account.form.error.auth_type_required')]
+    public ?AuthType $authType = AuthType::Password;
 
     #[Assert\NotNull(message: 'account.form.error.provider_required')]
     public ?MailProvider $provider = MailProvider::Gmx;
@@ -46,11 +50,14 @@ final class AccountFormData
 
     public bool $keepCredentials = false;
 
+    public bool $hasStoredPassword = false;
+
     public static function fromAccount(Account $account): self
     {
         $data = new self();
         $data->name = $account->getName();
         $data->emailAddress = $account->getEmailAddress();
+        $data->authType = $account->getAuthType();
         $data->provider = $account->getProvider();
         $data->imapHost = $account->getImapHost();
         $data->imapPort = $account->getImapPort();
@@ -58,7 +65,8 @@ final class AccountFormData
         $data->smtpHost = $account->getSmtpHost();
         $data->smtpPort = $account->getSmtpPort();
         $data->smtpTlsMode = $account->getSmtpTlsMode();
-        $data->keepCredentials = true;
+        $data->hasStoredPassword = null !== $account->getEncryptedPassword() && '' !== $account->getEncryptedPassword();
+        $data->keepCredentials = AuthType::Password === $account->getAuthType() && $data->hasStoredPassword;
 
         return $data;
     }
@@ -111,9 +119,23 @@ final class AccountFormData
     }
 
     #[Assert\Callback]
+    public function validateProviderAuthType(ExecutionContextInterface $context): void
+    {
+        if (AuthType::OAuth2 === $this->authType && (null === $this->provider || !$this->provider->supportsOAuth2())) {
+            $context->buildViolation('account.form.error.oauth_provider_unsupported')
+                ->atPath('provider')
+                ->addViolation();
+        }
+    }
+
+    #[Assert\Callback]
     public function validatePassword(ExecutionContextInterface $context): void
     {
-        if ($this->keepCredentials) {
+        if (AuthType::Password !== $this->authType) {
+            return;
+        }
+
+        if ($this->keepCredentials && $this->hasStoredPassword) {
             if ('' !== trim($this->password)) {
                 $context->buildViolation('account.form.error.password_conflict')
                     ->atPath('password')

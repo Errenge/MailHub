@@ -41,6 +41,7 @@
                             <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{{ account.emailAddress }}</p>
                             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                 {{ ('account.provider.' ~ account.provider.value)|trans }}
+                                · {{ ('account.auth_type.' ~ account.authType.value)|trans }}
                                 · IMAP {{ account.imapHost }}:{{ account.imapPort }} ({{ ('account.tls.' ~ account.imapTlsMode.value)|trans }})
                                 · SMTP {{ account.smtpHost }}:{{ account.smtpPort }} ({{ ('account.tls.' ~ account.smtpTlsMode.value)|trans }})
                             </p>
@@ -83,6 +84,39 @@
                                 {{ 'account.actions.test'|trans }}
                             </button>
                         </form>
+
+                        {% if item.canConnectOAuth %}
+                            {% if item.oauthConfigured %}
+                                <form method="post" action="{{ path('app_account_oauth_connect', {id: account.id.toRfc4122()}) }}">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_oauth_connect_' ~ account.id.toRfc4122()) }}">
+                                    <button
+                                        type="submit"
+                                        class="rounded-md border border-sky-200 bg-white px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-300 dark:hover:bg-sky-950 dark:focus:ring-sky-400"
+                                    >
+                                        {{ (item.hasOAuthTokens ? 'account.oauth.reconnect' : 'account.oauth.connect')|trans }}
+                                    </button>
+                                </form>
+                            {% else %}
+                                <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">{{ 'account.oauth.not_configured'|trans }}</p>
+                            {% endif %}
+                            {% if item.hasOAuthTokens %}
+                                <form
+                                    method="post"
+                                    action="{{ path('app_account_oauth_disconnect', {id: account.id.toRfc4122()}) }}"
+                                    data-controller="confirm"
+                                    data-confirm="{{ 'account.oauth.disconnect_confirm'|trans({'%name%': account.name}) }}"
+                                >
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_oauth_disconnect_' ~ account.id.toRfc4122()) }}">
+                                    <button
+                                        type="submit"
+                                        class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400"
+                                    >
+                                        {{ 'account.oauth.disconnect'|trans }}
+                                    </button>
+                                    {% include '_confirm_dialog.html.twig' with {dialog_id: 'oauth-disconnect-' ~ account.id.toRfc4122()} only %}
+                                </form>
+                            {% endif %}
+                        {% endif %}
 
                         <form method="post" action="{{ path('app_account_sync', {id: account.id.toRfc4122()}) }}">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('account_sync_' ~ account.id.toRfc4122()) }}">
