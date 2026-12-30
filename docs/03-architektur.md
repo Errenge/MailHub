@@ -169,6 +169,20 @@ nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
 umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
 Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
+**Umsetzung Provider-Presets & App-Passwort-Feinschliff (Block 19):**
+`MailProvider` liefert offizielle Presets (GMX `imap.gmx.net:993` /
+`mail.gmx.net:587`, Gmail `imap.gmail.com:993` / `smtp.gmail.com:587`, Outlook
+`outlook.office365.com:993` / `smtp.office365.com:587` bzw.
+`smtp-mail.outlook.com:587` für Outlook.com/Hotmail/Live/MSN, eigene Domain
+frei); das Kontoformular belegt sie per Stimulus `provider-preset` vor und
+zeigt pro Anbieter übersetzte Hinweise zu App-Passwort, 2FA, IMAP-Aktivierung,
+Google-Testing-/Personal-Modus und Outlook Modern Auth (ADR 0010). Die
+E-Mail-Domain steuert bei Outlook den Consumer-SMTP-Host, ohne manuell
+gesetzte Hosts zu überschreiben. `AccountErrorMessageResolver` übersetzt alle
+OAuth-/IMAP-Fehlercodes in verständliche deutsche Meldungen (inkl.
+App-Passwort-Hinweis); Tests prüfen Presets, Validierung, Fehlertexte und den
+Ablauf „OAuth-Konto per Formular anlegen und verbinden“ gegen Mocks.
+
 **Umsetzung OAuth2-UI & IMAP/SMTP-Integration (Block 18):** Das Kontoformular
 hat die Anmeldeart (`password`/`oauth2`); OAuth2 ist nur für Gmail/Outlook
 gültig, das Passwortfeld wird per Stimulus `provider-preset` ausgeblendet.
@@ -410,3 +424,4 @@ Web, Worker und Scheduler).
 - `adr/0007-imap-library.md`
 - `adr/0008-volltextsuche.md`
 - `adr/0009-oauth2-lib-scopes-tenant.md`
+- `adr/0010-provider-presets-eigenheiten.md`

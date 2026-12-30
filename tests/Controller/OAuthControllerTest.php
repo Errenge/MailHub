@@ -257,6 +257,56 @@ final class OAuthControllerTest extends WebTestCase
         self::assertFalse($this->reloadAccount($id)->hasOAuthTokens());
     }
 
+    public function testCreateOAuthAccountViaFormThenConnect(): void
+    {
+        $client = $this->createAuthenticatedClient();
+        $crawler = $client->request('GET', '/accounts/new');
+        self::assertResponseIsSuccessful();
+        $token = $crawler->filter('input[name="account_form[_token]"]')->attr('value');
+        self::assertIsString($token);
+
+        $client->request('POST', '/accounts/new', [
+            'account_form' => [
+                'name' => 'Form Gmail',
+                'emailAddress' => 'form-oauth@gmail.com',
+                'authType' => 'oauth2',
+                'provider' => 'gmail',
+                'imapHost' => 'imap.gmail.com',
+                'imapPort' => '993',
+                'imapTlsMode' => 'implicit',
+                'smtpHost' => 'smtp.gmail.com',
+                'smtpPort' => '587',
+                'smtpTlsMode' => 'starttls',
+                'password' => '',
+                '_token' => $token,
+            ],
+        ]);
+        self::assertResponseRedirects('/accounts');
+        $client->followRedirect();
+
+        $account = $this->accountRepository()->findOneBy(['emailAddress' => 'form-oauth@gmail.com']);
+        self::assertNotNull($account);
+        self::assertSame(AuthType::OAuth2, $account->getAuthType());
+        $id = $account->getId()->toRfc4122();
+
+        $state = $this->startConnect($client, $id);
+        $this->http->queueJson(200, [
+            'access_token' => 'form-access-token',
+            'refresh_token' => 'form-refresh-token',
+            'expires_in' => 3600,
+            'scope' => 'https://mail.google.com/',
+        ]);
+        $this->sendCallback($client, 'google', $state, 'form-code');
+        self::assertResponseRedirects('/accounts');
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('wurde verbunden.', (string) $crawler->filter('[role="status"]')->text());
+
+        $reloaded = $this->reloadAccount($id);
+        self::assertSame(AccountStatus::Connected, $reloaded->getStatus());
+        self::assertSame('form-access-token', $this->encryption()->decrypt((string) $reloaded->getEncryptedAccessToken()));
+        self::assertSame('form-refresh-token', $this->encryption()->decrypt((string) $reloaded->getEncryptedRefreshToken()));
+    }
+
     public function testCallbackIsRateLimited(): void
     {
         $client = $this->createAuthenticatedClient();

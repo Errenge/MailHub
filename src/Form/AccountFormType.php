@@ -34,7 +34,11 @@ final class AccountFormType extends AbstractType
             ->add('emailAddress', TextType::class, [
                 'label' => 'account.form.email',
                 'empty_data' => '',
-                'attr' => ['autocomplete' => 'email'],
+                'attr' => [
+                    'autocomplete' => 'email',
+                    'data-provider-preset-target' => 'email',
+                    'data-action' => 'input->provider-preset#emailChanged change->provider-preset#emailChanged',
+                ],
             ])
             ->add('authType', EnumType::class, [
                 'class' => AuthType::class,

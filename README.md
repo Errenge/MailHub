@@ -69,7 +69,8 @@ Voraussetzungen: Docker Desktop (inkl. WSL2) und Git – PHP, Composer und Postg
    OAUTH_GOOGLE_REDIRECT_URI=http://127.0.0.1:8081/oauth/callback/google
    OAUTH_MICROSOFT_CLIENT_ID=<microsoft-client-id>
    OAUTH_MICROSOFT_CLIENT_SECRET=<microsoft-client-secret>
-   OAUTH_MICROSOFT_REDIRECT_URI=http://127.0.0.1:8081/oauth/callback/microsoft
+   # Microsoft Entra akzeptiert im Portal für HTTP nur localhost (Google auch 127.0.0.1):
+   OAUTH_MICROSOFT_REDIRECT_URI=http://localhost:8081/oauth/callback/microsoft
    OAUTH_MICROSOFT_TENANT=common
    ```
 5. `docker compose exec -T php composer install` (Abhängigkeiten, falls `vendor/` noch fehlt)
@@ -95,11 +96,13 @@ inklusive Anhangsdateien auf. Passwörter werden nie angezeigt.
 Client-ID, Secret und Redirect-URI in `.env.local` bzw. der Server-Umgebung
 (siehe „Lokale Entwicklung“; Redirect-URIs müssen exakt beim Anbieter
 registriert sein). „Erneut verbinden“ erneuert die Zustimmung, „Trennen“ löscht
-die gespeicherten Token; lokale E-Mails bleiben erhalten.
+die gespeicherten Token; lokale E-Mails bleiben erhalten. Schritt-für-Schritt-
+Anleitung für Google Cloud, Microsoft Entra ID, GMX-App-Passwörter und den
+SSH-Tunnel für OAuth-Tests auf dem Server: `docs/05-provider-einrichtung.md`.
 
 Alternativ per Kommandozeile im Container:
 
-- `docker compose exec php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe; ohne `-T` ausführen, damit die Eingabe nicht echoet wird). `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `smtp.gmx.net:587` (STARTTLS); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. Das Passwort wird vor dem Speichern verschlüsselt.
+- `docker compose exec php php bin/console app:account:add` – fragt interaktiv Name, E-Mail-Adresse, Provider und Passwort (verdeckte Eingabe; ohne `-T` ausführen, damit die Eingabe nicht echoet wird). `gmx` nutzt die Presets `imap.gmx.net:993` (implicit TLS) und `mail.gmx.net:587` (STARTTLS), `gmail` `imap.gmail.com:993` / `smtp.gmail.com:587` (App-Passwort); `custom` fragt IMAP-/SMTP-Host, Port und TLS-Modus ab. **Outlook/Microsoft 365** benötigt zwingend OAuth2 und wird daher in der Web-Oberfläche angelegt und verbunden (`app:account:add` lehnt Outlook ab). Das Passwort wird vor dem Speichern verschlüsselt.
 - `docker compose exec -T php php bin/console app:account:list` – listet die Konten ohne Zugangsdaten auf.
 - `docker compose exec -T php php bin/console app:account:test <uuid>` – prüft die IMAP-Verbindung (TLS mit Zertifikatsprüfung), listet die Ordner und aktualisiert den Konto-Status (`connected`/`error`, Fehlercode in `lastSyncError`); Zugangsdaten werden nie ausgegeben.
 - `docker compose exec -T php php bin/console app:account:remove <uuid> --confirm` – entfernt ein Konto (ohne `--confirm` passiert nichts).
@@ -158,7 +161,8 @@ Alternativ per Kommandozeile im Container:
 - Block 16 abgeschlossen: Verfassen-/Antworten-/Weiterleiten-UI inkl. Anhang-Upload/Entfernen, Validierung, CSRF, Demo-SMTP-Simulation und angepassten Upload-Limits.
 - Block 17 abgeschlossen: OAuth2-Kern für Google/Microsoft (Provider-Konfiguration, PKCE/State-Flow, verschlüsselte Tokens, Cross-Process-Refresh-Lock, Backoff, `invalid_grant`-Behandlung, ADR 0009).
 - Block 18 abgeschlossen: OAuth2-UI (Anmeldeart, Verbinden/Reconnect/Trennen, Callback mit State/CSRF/Rate-Limit) und XOAUTH2 für IMAP/SMTP.
-- Nächster Schritt: Block 19 – Provider-Presets + App-Passwort-Feinschliff bis zur Kontotest-Bereitschaft.
+- Block 19 abgeschlossen: Provider-Presets (GMX, Gmail, Outlook, eigene Domain), App-Passwort-/Anmeldehinweise, Einrichtungshilfe (`docs/05-provider-einrichtung.md`), klare Fehlermeldungen und ADR 0010. **Bereit für den Kontotest mit echten Konten.**
+- Nächster Schritt: echte Konten auf dem Server verbinden und testen; danach Block 20 (2FA + Security-Header/Prod-Härtung).
 
 ## Anmeldung
 

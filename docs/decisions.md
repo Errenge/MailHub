@@ -394,3 +394,31 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Konsequenzen:** Weiter mit Block 19 (Provider-Presets + App-Passwort-
   Feinschliff) bis zur Kontotest-Bereitschaft; echte Zugangsdaten/OAuth-Client-
   werte bleiben beim Nutzer bzw. in `.env.local`/Server-Env.
+
+## 2026-12-31 – Freigabe Block 19 und Kontotest-Bereitschaft
+
+- **Entscheidung:** Block 19 (Provider-Presets, App-Passwort-/Anmeldehinweise,
+  Provider-Einrichtungsanleitung, klare Fehlermeldungen und Tests) wurde im
+  Rahmen des Auftrags „weiter bis zum testbaren Stand mit echten Konten“ in
+  `main` übernommen. Damit ist Meilenstein 6 code-seitig abgeschlossen
+  (Gmail/Outlook OAuth2, GMX/Gmail/eigene Domain per Passwort/App-Passwort,
+  Provider-Hinweise und Einrichtungshilfe). Nächster Schritt ist der Kontotest
+  durch den Betreiber; danach folgen Block 20 (2FA + Security-Header/Prod-Härtung) und
+  Block 21 (Remote/CI/Deployment/Backup).
+- **Kontext/Grund:** Review-Agent nach Nachbesserungen ohne offene Befunde
+  (u. a. Google-Scope/Personal-Modus und Exchange-Online-Berechtigungen in der
+  Anleitung, Outlook im CLI abgelehnt und im Formular nur mit OAuth2, korrekte
+  Microsoft-365-SMTP-Freigabe, zentrale Outlook-Consumer-Domain-Liste,
+  `.env.local`-Sync-Hinweis, Redirect-URI-Unterschiede Google/Entra,
+  Provider-Wechsel setzt Anmeldeart zurück); Tests auf dem Server grün
+  (493 Tests, 4031 Prüfungen); `composer audit` sauber; Demo-Daten neu
+  eingespielt.
+- **Alternativen:** Sofort mit Block 20/21 (2FA/Härtung/Deployment) weitermachen
+  (verworfen: Der Betreiber möchte zuerst echte Konten verbinden und das Programm
+  testen); ohne Einrichtungshilfe übergeben (verworfen: OAuth-/App-Passwort-
+  Schritte wären unnötig fehleranfällig).
+- **Konsequenzen:** Kontotest auf dem Server (Dev-Umgebung, Heimnetz/
+  VPN; OAuth-Tests über SSH-Tunnel/localhost oder später HTTPS); echte
+  Zugangsdaten/OAuth-Client-Werte trägt Betreiber in die lokale `.env.local` bzw.
+  Server-Env ein (nie ins Repo). 2FA/Prod-Härtung folgen vor Go-Live in
+  Block 20/21.

@@ -112,6 +112,12 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorExists('main form input[type="password"]');
         self::assertSame('', (string) $crawler->filter('main form input[type="password"]')->attr('value'));
         self::assertStringContainsString('Wird verschlüsselt gespeichert und nie angezeigt.', (string) $crawler->filter('main')->text());
+        self::assertStringContainsString('hotmail.it', (string) $crawler->filter('form[data-controller="provider-preset"]')->attr('data-outlook-consumer-domains'));
+        self::assertCount(4, $crawler->filter('p[data-provider-hint]'));
+        self::assertStringNotContainsString('hidden', (string) $crawler->filter('p[data-provider-hint="gmx"]')->attr('class'));
+        self::assertStringContainsString('hidden', (string) $crawler->filter('p[data-provider-hint="gmail"]')->attr('class'));
+        self::assertStringContainsString('mail.gmx.net', (string) $crawler->filter('p[data-provider-hint="gmx"]')->text());
+        self::assertStringContainsString('App-Passwort', (string) $crawler->filter('p[data-provider-hint="gmx"]')->text());
         self::assertStringNotContainsString('account.form.', (string) $client->getResponse()->getContent());
         $token = $this->formToken($crawler);
 
@@ -124,7 +130,7 @@ final class AccountControllerTest extends WebTestCase
                 'imapHost' => 'imap.gmx.net',
                 'imapPort' => '993',
                 'imapTlsMode' => 'implicit',
-                'smtpHost' => 'smtp.gmx.net',
+                'smtpHost' => 'mail.gmx.net',
                 'smtpPort' => '587',
                 'smtpTlsMode' => 'starttls',
                 'password' => 'super-secret-password',
@@ -145,7 +151,7 @@ final class AccountControllerTest extends WebTestCase
         self::assertSame('imap.gmx.net', $account->getImapHost());
         self::assertSame(993, $account->getImapPort());
         self::assertSame(TlsMode::Implicit, $account->getImapTlsMode());
-        self::assertSame('smtp.gmx.net', $account->getSmtpHost());
+        self::assertSame('mail.gmx.net', $account->getSmtpHost());
         self::assertSame(587, $account->getSmtpPort());
         self::assertSame(TlsMode::Starttls, $account->getSmtpTlsMode());
         $encrypted = $account->getEncryptedPassword();

@@ -50,6 +50,10 @@ final class AddAccountCommand extends Command
             $provider = MailProvider::tryFrom($providerValue)
                 ?? throw new \InvalidArgumentException('Unknown provider.');
 
+            if (MailProvider::Outlook === $provider) {
+                throw new \InvalidArgumentException('Outlook/Microsoft 365 requires OAuth2. Create the account in the web UI and connect it there.');
+            }
+
             $imapHost = $provider->defaultImapHost();
             $imapPort = $provider->defaultImapPort();
             $imapTlsMode = $provider->defaultImapTlsMode();
@@ -60,7 +64,7 @@ final class AddAccountCommand extends Command
                 $imapTlsMode = $this->askTlsMode($io, 'IMAP encryption', $imapTlsMode);
             }
 
-            $smtpHost = $provider->defaultSmtpHost();
+            $smtpHost = $provider->defaultSmtpHost($email);
             $smtpPort = $provider->defaultSmtpPort();
             $smtpTlsMode = $provider->defaultSmtpTlsMode();
 

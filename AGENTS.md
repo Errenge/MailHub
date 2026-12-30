@@ -139,8 +139,13 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Callback-Route, verschlüsselte Token, XOAUTH2 für IMAP/SMTP, Fehler-Mapping,
   Scope-Prüfung, Scheduler-Skip für getrennte OAuth-Konten ohne Token); Tests;
   freigegeben und in `main`.
-- **Nächster Block 19:** Provider-Presets + App-Passwort-Feinschliff (bis zur
-  Kontotest-Bereitschaft).
+- **Block 19 (2026-12-31):** Provider-Presets (GMX `mail.gmx.net`, Outlook-
+  Consumer-SMTP, Gmail), App-Passwort-/Anmeldehinweise im Kontoformular,
+  Provider-Doku/Einrichtungshilfe (`docs/05-provider-einrichtung.md`, ADR 0010),
+  klare Fehlermeldungen, Outlook nur OAuth2 (CLI abgelehnt), Tests; im Rahmen
+  des Auftrags „bis zum testbaren Stand“ in `main`. **Kontotest-Bereitschaft
+  erreicht** – Nächster Schritt: echte Konten durch den Betreiber verbinden/testen;
+  danach Block 20 (2FA + Security-Header/Prod-Härtung).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

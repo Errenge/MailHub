@@ -68,7 +68,7 @@ final class AccountCommandsTest extends KernelTestCase
         self::assertSame('imap.gmx.net', $account->getImapHost());
         self::assertSame(993, $account->getImapPort());
         self::assertSame(TlsMode::Implicit, $account->getImapTlsMode());
-        self::assertSame('smtp.gmx.net', $account->getSmtpHost());
+        self::assertSame('mail.gmx.net', $account->getSmtpHost());
         self::assertSame(587, $account->getSmtpPort());
         self::assertSame(TlsMode::Starttls, $account->getSmtpTlsMode());
         self::assertSame(AuthType::Password, $account->getAuthType());
@@ -85,6 +85,19 @@ final class AccountCommandsTest extends KernelTestCase
         self::assertIsString($rawValue);
         self::assertStringNotContainsString('super-secret-password', $rawValue);
         self::assertSame($encrypted, $rawValue);
+    }
+
+    public function testAddRejectsOutlookProviderAndPointsToWebUi(): void
+    {
+        $tester = $this->runInteractiveCommand(
+            new AddAccountCommand($this->entityManager, $this->encryption),
+            ['Outlook Mail', 'user@outlook.com', 'outlook', 'secret-password'],
+        );
+
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString('Outlook/Microsoft 365 requires OAuth2', $tester->getDisplay());
+        self::assertStringContainsString('web UI', $tester->getDisplay());
+        self::assertCount(0, $this->accounts->findAllOrderedByName());
     }
 
     public function testAddCustomAccountStoresConnectionSettings(): void

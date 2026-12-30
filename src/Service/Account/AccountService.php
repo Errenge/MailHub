@@ -7,6 +7,7 @@ namespace App\Service\Account;
 use App\Entity\Account;
 use App\Enum\AccountStatus;
 use App\Enum\AuthType;
+use App\Enum\MailProvider;
 use App\Form\AccountFormData;
 use App\Repository\AttachmentRepository;
 use App\Service\Attachment\AttachmentStorage;
@@ -30,6 +31,10 @@ final readonly class AccountService
 
         if (AuthType::OAuth2 === $authType && !$provider->supportsOAuth2()) {
             throw new \InvalidArgumentException('Provider does not support OAuth2.');
+        }
+
+        if (AuthType::Password === $authType && MailProvider::Outlook === $provider) {
+            throw new \InvalidArgumentException('Outlook requires OAuth2 authentication.');
         }
 
         if (AuthType::Password === $authType && '' === trim($data->password)) {
@@ -66,6 +71,10 @@ final readonly class AccountService
 
         if (AuthType::OAuth2 === $authType && !$provider->supportsOAuth2()) {
             throw new \InvalidArgumentException('Provider does not support OAuth2.');
+        }
+
+        if (AuthType::Password === $authType && MailProvider::Outlook === $provider) {
+            throw new \InvalidArgumentException('Outlook requires OAuth2 authentication.');
         }
 
         $previousAuthType = $account->getAuthType();

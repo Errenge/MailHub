@@ -36,7 +36,7 @@ final class AccountFormData
     #[Assert\NotNull(message: 'account.form.error.tls_required')]
     public ?TlsMode $imapTlsMode = TlsMode::Implicit;
 
-    public string $smtpHost = 'smtp.gmx.net';
+    public string $smtpHost = 'mail.gmx.net';
 
     #[Assert\NotNull(message: 'account.form.error.port_required')]
     #[Assert\Range(notInRangeMessage: 'account.form.error.port_range', min: 1, max: 65535)]
@@ -124,6 +124,12 @@ final class AccountFormData
         if (AuthType::OAuth2 === $this->authType && (null === $this->provider || !$this->provider->supportsOAuth2())) {
             $context->buildViolation('account.form.error.oauth_provider_unsupported')
                 ->atPath('provider')
+                ->addViolation();
+        }
+
+        if (MailProvider::Outlook === $this->provider && AuthType::Password === $this->authType) {
+            $context->buildViolation('account.form.error.outlook_requires_oauth2')
+                ->atPath('authType')
                 ->addViolation();
         }
     }

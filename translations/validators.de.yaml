@@ -9,6 +9,7 @@ account:
             auth_type_required: Bitte wähle eine Anmeldeart.
             provider_required: Bitte wähle einen Anbieter.
             oauth_provider_unsupported: OAuth2 wird nur für Gmail und Outlook unterstützt.
+            outlook_requires_oauth2: Outlook/Microsoft 365 unterstützt nur OAuth2 (kein Passwort/App-Passwort).
             imap_host_required: Bitte gib den IMAP-Server ein.
             smtp_host_required: Bitte gib den SMTP-Server ein.
             host_too_long: Der Server-Name darf höchstens 255 Zeichen lang sein.

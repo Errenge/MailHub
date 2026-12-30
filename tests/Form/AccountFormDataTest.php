@@ -15,6 +15,19 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class AccountFormDataTest extends KernelTestCase
 {
+    public function testDefaultsUseGmxPresetWithOfficialSmtpHost(): void
+    {
+        $data = new AccountFormData();
+
+        self::assertSame(MailProvider::Gmx, $data->provider);
+        self::assertSame('imap.gmx.net', $data->imapHost);
+        self::assertSame(993, $data->imapPort);
+        self::assertSame(TlsMode::Implicit, $data->imapTlsMode);
+        self::assertSame('mail.gmx.net', $data->smtpHost);
+        self::assertSame(587, $data->smtpPort);
+        self::assertSame(TlsMode::Starttls, $data->smtpTlsMode);
+    }
+
     public function testValidCreateDataHasNoViolations(): void
     {
         $data = new AccountFormData();
@@ -163,6 +176,18 @@ final class AccountFormDataTest extends KernelTestCase
         self::assertSame(
             'OAuth2 wird nur für Gmail und Outlook unterstützt.',
             $this->singleMessage($this->validator()->validate($data), 'provider'),
+        );
+    }
+
+    public function testOutlookRejectsPasswordAuthentication(): void
+    {
+        $data = $this->validData();
+        $data->authType = AuthType::Password;
+        $data->provider = MailProvider::Outlook;
+
+        self::assertSame(
+            'Outlook/Microsoft 365 unterstützt nur OAuth2 (kein Passwort/App-Passwort).',
+            $this->singleMessage($this->validator()->validate($data), 'authType'),
         );
     }
 

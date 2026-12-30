@@ -6,6 +6,32 @@ namespace App\Enum;
 
 enum MailProvider: string
 {
+    public const array MICROSOFT_CONSUMER_DOMAINS = [
+        'outlook.com',
+        'outlook.de',
+        'outlook.at',
+        'outlook.fr',
+        'outlook.es',
+        'outlook.it',
+        'outlook.co.uk',
+        'hotmail.com',
+        'hotmail.de',
+        'hotmail.at',
+        'hotmail.fr',
+        'hotmail.es',
+        'hotmail.it',
+        'hotmail.co.uk',
+        'live.com',
+        'live.de',
+        'live.at',
+        'live.fr',
+        'live.es',
+        'live.it',
+        'live.co.uk',
+        'live.ca',
+        'msn.com',
+    ];
+
     case Gmx = 'gmx';
     case Custom = 'custom';
     case Gmail = 'gmail';
@@ -41,14 +67,25 @@ enum MailProvider: string
         };
     }
 
-    public function defaultSmtpHost(): ?string
+    public function defaultSmtpHost(?string $emailAddress = null): ?string
     {
         return match ($this) {
-            self::Gmx => 'smtp.gmx.net',
+            self::Gmx => 'mail.gmx.net',
             self::Gmail => 'smtp.gmail.com',
-            self::Outlook => 'smtp.office365.com',
+            self::Outlook => self::isMicrosoftConsumerAddress($emailAddress) ? 'smtp-mail.outlook.com' : 'smtp.office365.com',
             self::Custom => null,
         };
+    }
+
+    public static function isMicrosoftConsumerAddress(?string $emailAddress): bool
+    {
+        if (null === $emailAddress || '' === trim($emailAddress)) {
+            return false;
+        }
+
+        $domain = strtolower(substr(strrchr(trim($emailAddress), '@') ?: '', 1));
+
+        return \in_array($domain, self::MICROSOFT_CONSUMER_DOMAINS, true);
     }
 
     public function defaultSmtpPort(): int

@@ -276,16 +276,21 @@ account:
         smtp_host: SMTP-Server
         smtp_port: SMTP-Port
         smtp_tls: SMTP-Verschlüsselung
-        password: Passwort
-        password_edit: Neues Passwort
-        password_help: Wird verschlüsselt gespeichert und nie angezeigt.
-        password_help_edit: Nur ausfüllen, wenn du das Passwort ändern möchtest; entferne dafür das Häkchen „Zugangsdaten unverändert lassen“.
+        password: Passwort / App-Passwort
+        password_edit: Neues Passwort / App-Passwort
+        password_help: Wird verschlüsselt gespeichert und nie angezeigt. Bei GMX/Google ggf. ein App-Passwort statt des Kontopassworts verwenden (siehe Anbieterhinweis).
+        password_help_edit: Nur ausfüllen, wenn du das Passwort bzw. App-Passwort ändern möchtest; entferne dafür das Häkchen „Zugangsdaten unverändert lassen“.
         keep_credentials: Zugangsdaten unverändert lassen
         keep_credentials_help: Aktiviert lassen, um das gespeicherte Passwort zu behalten.
         oauth_hint: Bei OAuth2 speicherst du kein Passwort. Nach dem Speichern verbindest du das Gmail- oder Outlook-Konto über den Anbieter.
         submit_create: Konto speichern
         submit_edit: Änderungen speichern
         hint_presets: Bei GMX, Gmail und Outlook werden Server, Ports und Verschlüsselung passend vorbelegt; bei eigener Domain kannst du sie frei eintragen.
+        provider_hint:
+            gmx: 'GMX: Server/Ports sind vorbelegt (IMAP imap.gmx.net:993, SMTP mail.gmx.net:587). Der IMAP-Zugriff muss in den GMX-E-Mail-Einstellungen aktiviert sein und schaltet sich nach langer Pause ggf. wieder ab. Mit Zwei-Faktor-Anmeldung benötigst du ein App-Passwort (GMX: Account verwalten → Login & Sicherheit → App-Passwörter); als Passwort trägst du das App-Passwort ein.'
+            gmail: 'Gmail: Empfohlen ist OAuth2. Alternativ geht ein Google-App-Passwort (nur mit aktivierter 2-Faktor-Anmeldung; bei Workspace-Konten kann der Admin es sperren). Bei einer Google-Cloud-App im Testing-Modus (Extern) laufen Refresh-Tokens nach 7 Tagen ab; Personal-Modus (neues Projekt) oder „In Produktion“ vermeidet das.'
+            outlook: 'Outlook/Microsoft 365: Microsoft erlaubt für IMAP/SMTP nur OAuth2 (Modern Auth), kein Passwort/App-Passwort. Bei Outlook.com muss IMAP in den Outlook-Einstellungen aktiviert werden. SMTP-Host: smtp.office365.com (Microsoft 365) bzw. smtp-mail.outlook.com (Outlook.com; wird bei Outlook.com/Hotmail/Live-Adressen automatisch gesetzt).'
+            custom: 'Eigene Domain: Server, Ports und Verschlüsselung passend zum Anbieter eintragen (IMAP üblicherweise Port 993 mit SSL/TLS, SMTP Port 587 mit STARTTLS). TLS-Zertifikatsprüfung ist immer aktiv.'
     flash:
         created: 'Konto „%name%“ wurde angelegt.'
         updated: 'Konto „%name%“ wurde aktualisiert.'
@@ -298,8 +303,9 @@ account:
         unknown: Ein technischer Fehler ist aufgetreten. Bitte versuche es später erneut.
         IMAP_CONNECTION_FAILED: Der Mailserver ist nicht erreichbar. Bitte Server und Port prüfen.
         IMAP_TLS_FAILED: Die sichere Verbindung zum Mailserver (TLS) ist fehlgeschlagen.
-        IMAP_AUTHENTICATION_FAILED: Die Anmeldung am Mailserver ist fehlgeschlagen. Bitte Zugangsdaten prüfen.
+        IMAP_AUTHENTICATION_FAILED: Die Anmeldung am Mailserver ist fehlgeschlagen. Bitte Zugangsdaten bzw. App-Passwort prüfen; bei GMX/Google ggf. IMAP-Zugriff aktivieren.
         IMAP_AUTH_TYPE_UNSUPPORTED: Diese Anmeldeart wird nicht unterstützt.
+        IMAP_OPERATION_FAILED: Beim Mailserver ist ein Fehler aufgetreten. Bitte versuche es erneut.
         IMAP_CREDENTIALS_MISSING: Für dieses Konto sind keine Zugangsdaten gespeichert.
         IMAP_CREDENTIALS_INVALID: Die gespeicherten Zugangsdaten konnten nicht entschlüsselt werden.
         IMAP_FOLDER_LIST_FAILED: Die Ordner konnten nicht vom Mailserver geladen werden.
@@ -376,3 +382,4 @@ account:
         OAUTH_REFRESH_TOKEN_MISSING: Der Anbieter hat kein Refresh-Token geliefert. Bitte verbinde das Konto erneut.
         OAUTH_SCOPE_MISSING: Nicht alle erforderlichen Berechtigungen wurden erteilt. Bitte verbinde das Konto erneut und stimme allen Zugriffen zu.
         OAUTH_FLOW_FAILED: Der OAuth2-Ablauf ist fehlgeschlagen. Bitte versuche es erneut.
+        OAUTH_TOKEN_FAILED: Die OAuth2-Anmeldung ist fehlgeschlagen. Bitte verbinde das Konto erneut.

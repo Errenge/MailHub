@@ -5,7 +5,10 @@
       is_edit (bool, required)
       submit_label (string, required; already translated)
 #}
-{{ form_start(form, {'attr': {'data-controller': 'provider-preset'}}) }}
+{{ form_start(form, {'attr': {
+    'data-controller': 'provider-preset',
+    'data-outlook-consumer-domains': constant('App\\Enum\\MailProvider::MICROSOFT_CONSUMER_DOMAINS')|json_encode,
+}}) }}
     {{ form_errors(form) }}
 
     <div class="space-y-8">
@@ -16,6 +19,15 @@
             {{ form_row(form.authType) }}
             {{ form_row(form.provider) }}
             <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">{{ 'account.form.hint_presets'|trans }}</p>
+            <div class="space-y-2" aria-live="polite">
+                {% for provider in ['gmx', 'gmail', 'outlook', 'custom'] %}
+                    <p
+                        data-provider-preset-target="providerHint"
+                        data-provider-hint="{{ provider }}"
+                        class="{{ form.provider.vars.value == provider ? '' : 'hidden' }} rounded-md border border-sky-100 bg-sky-50/70 px-3 py-2 text-xs leading-5 text-slate-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-slate-300"
+                    >{{ ('account.form.provider_hint.' ~ provider)|trans }}</p>
+                {% endfor %}
+            </div>
         </fieldset>
 
         <fieldset class="space-y-4">
