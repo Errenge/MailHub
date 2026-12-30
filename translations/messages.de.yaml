@@ -16,9 +16,11 @@ inbox:
     navigation: Postfächer und Ordner
     message_count: 'Nachrichten: %total%'
     only_unread: Nur ungelesen
+    only_flagged: Nur markierte
     show_all: Alle anzeigen
     unread: Ungelesen
     unread_label: ungelesen
+    flagged: Markiert
     has_attachment: Mit Anhang
     unknown_sender: Unbekannter Absender
     no_subject: (Kein Betreff)
@@ -38,12 +40,24 @@ inbox:
         unread_inbox:
             title: Keine ungelesenen Nachrichten
             description: Im Posteingang ist gerade alles gelesen.
+        flagged_inbox:
+            title: Keine markierten Nachrichten
+            description: Im Posteingang ist gerade keine Nachricht markiert.
+        filtered_inbox:
+            title: Keine passenden Nachrichten
+            description: Mit den aktiven Filtern (ungelesen und markiert) wurden im Posteingang keine Nachrichten gefunden.
         folder:
             title: Keine Nachrichten in diesem Ordner
             description: Sobald Nachrichten synchronisiert sind, erscheinen sie hier.
         unread_folder:
             title: Keine ungelesenen Nachrichten in diesem Ordner
             description: In diesem Ordner ist gerade alles gelesen.
+        flagged_folder:
+            title: Keine markierten Nachrichten in diesem Ordner
+            description: In diesem Ordner ist gerade keine Nachricht markiert.
+        filtered_folder:
+            title: Keine passenden Nachrichten in diesem Ordner
+            description: In diesem Ordner wurden mit den aktiven Filtern (ungelesen und markiert) keine Nachrichten gefunden.
 search:
     title: Suche
     intro: Durchsuche Betreff, Absender, Snippet und bereits geladene Nachrichteninhalte.
@@ -80,6 +94,36 @@ message:
     download: Herunterladen
     load_failed: Die Nachricht konnte nicht geladen werden. Bitte versuche es später erneut.
     retry: Erneut versuchen
+    actions:
+        label_for: 'Aktionen für „%subject%“'
+        mark_read: Als gelesen markieren
+        mark_read_for: 'Als gelesen markieren: %subject%'
+        mark_unread: Als ungelesen markieren
+        mark_unread_for: 'Als ungelesen markieren: %subject%'
+        flag: Markieren
+        flag_for: 'Markieren: %subject%'
+        unflag: Markierung entfernen
+        unflag_for: 'Markierung entfernen: %subject%'
+        move_target_for: 'Zielordner für „%subject%“'
+        choose_folder: Ordner wählen
+        move: Verschieben
+        move_for: 'Verschieben: %subject%'
+        delete: Löschen
+        delete_for: 'Löschen: %subject%'
+        delete_permanent: Endgültig löschen
+        delete_permanent_for: 'Endgültig löschen: %subject%'
+        delete_trash_confirm: Die Nachricht in den Papierkorb verschieben?
+        delete_permanent_confirm: Die Nachricht endgültig löschen? Dies kann nicht rückgängig gemacht werden.
+        flash:
+            marked_read: Nachricht als gelesen markiert.
+            marked_unread: Nachricht als ungelesen markiert.
+            flagged: Nachricht markiert.
+            unflagged: Markierung entfernt.
+            moved: 'Nachricht nach „%folder%“ verschoben.'
+            deleted_to_trash: Nachricht in den Papierkorb verschoben.
+            deleted_permanently: Nachricht endgültig gelöscht.
+            failed: 'Die Aktion konnte nicht ausgeführt werden: %reason%'
+            rate_limited: Zu viele Aktionen. Bitte versuche es in einer Minute erneut.
 login:
     title: Anmelden
     email: E-Mail-Adresse
@@ -215,6 +259,7 @@ account:
         MAIL_ACTION_ALREADY_IN_TRASH: Die Nachricht befindet sich bereits im Papierkorb.
         MAIL_ACTION_MOVE_UNSUPPORTED: Dieser Mailserver unterstützt kein sicheres Verschieben (weder MOVE noch UIDPLUS).
         MAIL_ACTION_PERMANENT_DELETE_UNSUPPORTED: Dieser Mailserver unterstützt kein sicheres endgültiges Löschen (UIDPLUS).
+        MAIL_ACTION_PERMANENT_DELETE_NOT_ALLOWED: Endgültiges Löschen ist nur im Papierkorb möglich.
         MAIL_ACTION_CACHE_UPDATE_FAILED: Der lokale Nachrichtencache konnte nicht aktualisiert werden.
         MAIL_ACTION_ACCOUNT_BUSY: Für dieses Konto läuft gerade ein anderer Vorgang. Bitte versuche es gleich noch einmal.
         MESSAGE_CONTENT_STORE_FAILED: Die geladene Nachricht konnte nicht gespeichert werden.

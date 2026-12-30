@@ -57,7 +57,7 @@ final class SeedDemoDataCommandTest extends KernelTestCase
         $tester->execute([]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
-        self::assertStringContainsString('Seeded 3 demo accounts, 8 folders, 11 messages, 2 attachments.', $tester->getDisplay());
+        self::assertStringContainsString('Seeded 3 demo accounts, 9 folders, 11 messages, 2 attachments.', $tester->getDisplay());
 
         $container = self::getContainer();
         $accounts = $container->get(AccountRepository::class);
@@ -81,10 +81,11 @@ final class SeedDemoDataCommandTest extends KernelTestCase
         self::assertNotNull($encrypted);
         self::assertStringNotContainsString('demo-only-not-a-real-password', $encrypted);
 
-        self::assertSame(8, $this->connection->fetchOne('SELECT COUNT(*) FROM folder'));
+        self::assertSame(9, $this->connection->fetchOne('SELECT COUNT(*) FROM folder'));
         self::assertSame(11, $this->connection->fetchOne('SELECT COUNT(*) FROM message'));
         self::assertSame(2, $this->connection->fetchOne('SELECT COUNT(*) FROM attachment'));
         self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM message WHERE body_fetched_at IS NULL'));
+        self::assertSame(1, $this->connection->fetchOne('SELECT COUNT(*) FROM message WHERE is_flagged = true'));
         self::assertSame(3, $messages->countUnreadInInbox());
         self::assertSame(5, $messages->countMatching(new \App\Repository\MessageListFilter(inboxOnly: true)));
 

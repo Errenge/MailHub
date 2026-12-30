@@ -239,6 +239,10 @@ final class MessageRepository extends ServiceEntityRepository
             $queryBuilder->andWhere('m.isRead = false');
         }
 
+        if ($filter->flaggedOnly) {
+            $queryBuilder->andWhere('m.isFlagged = true');
+        }
+
         return $queryBuilder;
     }
 }

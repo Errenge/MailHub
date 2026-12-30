@@ -22,7 +22,7 @@
             <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-400">{{ 'inbox.intro'|trans }}</p>
 
             {% if selected_account %}
-                {% set resetParams = unread_only ? {unread: 1} : {} %}
+                {% set resetParams = (unread_only ? {unread: 1} : {})|merge(flagged_only ? {flagged: 1} : {}) %}
                 <div class="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200">
                     <span>{{ 'inbox.filter_account'|trans({'%account%': selected_account.name}) }}</span>
                     <a
@@ -40,10 +40,13 @@
                 total_pages: total_pages,
                 total_messages: total_messages,
                 unread_only: unread_only,
+                flagged_only: flagged_only,
                 route_name: route_name,
                 route_params: route_params,
                 filter_toggle_url: filter_toggle_url,
+                flagged_toggle_url: flagged_toggle_url,
                 empty_state: empty_state,
+                move_folders: move_folders|default({}),
             } only %}
         </section>
     </div>

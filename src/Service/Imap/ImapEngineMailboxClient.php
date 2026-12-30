@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Imap;
 
+use App\Dev\DevAccount;
 use App\Entity\Account;
 use App\Enum\AuthType;
 use App\Service\Crypto\EncryptionService;
@@ -19,6 +20,7 @@ final readonly class ImapEngineMailboxClient implements MailboxClientInterface
     public function __construct(
         private EncryptionService $encryption,
         private MailboxFactoryInterface $mailboxFactory,
+        private string $environment = 'prod',
     ) {
     }
 
@@ -52,6 +54,12 @@ final readonly class ImapEngineMailboxClient implements MailboxClientInterface
             throw new ImapAuthenticationException('Stored credentials could not be decrypted.', 'IMAP_CREDENTIALS_INVALID', $exception);
         }
 
-        return new ImapEngineMailboxSession($this->mailboxFactory->create($account, $password));
+        $session = new ImapEngineMailboxSession($this->mailboxFactory->create($account, $password));
+
+        if (DevAccount::isAllowedEnvironment($this->environment) && str_ends_with($account->getEmailAddress(), '@mailhub.test')) {
+            return new DemoMailboxSession($session);
+        }
+
+        return $session;
     }
 }

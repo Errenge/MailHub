@@ -169,6 +169,35 @@ nach HTML-Escaping durch den Twig-Filter `search_highlight` in `<mark>`
 umgewandelt (kein `|raw`). Die UI weist darauf hin, dass noch nicht geöffnete
 Nachrichteninhalte erst nach dem Öffnen gefunden werden.
 
+**Umsetzung Aktions-UI (Block 14):** Die Aktionen sind als POST-Formulare in
+der Nachrichtenliste (Unified Inbox, Ordneransicht, Suche) und der
+Detailansicht eingebunden (`message/_actions.html.twig`): Gelesen/Ungelesen,
+Markiert/Unmarkiert, Verschieben mit Zielordner-Auswahl aus den aktiven lokalen
+Ordnern desselben Kontos (ohne aktuellen Ordner und ohne Papierkorb) und
+Löschen. Löschen verschiebt aus normalen Ordnern mit Bestätigungsdialog in den
+Papierkorb; in der Papierkorb-Ansicht heißt die Aktion „Endgültig löschen“ mit
+deutlicher Bestätigung (wiederverwendbarer `_confirm_dialog`, Tastaturbedienung)
+und eigenem CSRF-Token; endgültiges Löschen außerhalb des Papierkorbs lehnt der
+Controller serverseitig ab. Jede Aktion ist nur per POST erreichbar (GET liefert
+405), mit eigenem CSRF-Token (`message_<aktion>_<uuid>`) und Rate-Limit
+`limiter.mail_actions` (30/Minute pro Nutzer). Barrierefreie Namen enthalten
+den Betreff der Nachricht, damit gleichnamige Buttons in Listen unterscheidbar
+bleiben. Alle Aktions-Buttons und -Selects nutzen dieselbe kompakte Größe
+(`h-8`, `text-xs`, `px-2`) und stehen in einer nicht umbrechenden Zeile
+(horizontal scrollbar auf sehr schmalen Bildschirmen). Markierte Nachrichten zeigen
+einen amberfarbenen Stern-Marker in Liste/Suche und einen „Markiert“-Badge im
+Detail; Unified Inbox und Ordneransicht bieten den Filter „Nur markierte“
+(`?flagged=1`, kombinierbar mit ungelesen) über `MessageListFilter::flaggedOnly`. Erfolg/Fehler erscheinen als Flash-Meldung über Translation-Keys;
+Fehler werden nur als technischer Fehlercode über `AccountErrorMessageResolver`
+übersetzt, nie als Serverantwort. Redirects akzeptieren nur interne Pfade
+(kein externer/Protokoll-relativer Redirect; Fallback ist die Ordneransicht;
+endgültiges Löschen von der Detailansicht leitet auf den Ordner statt auf die
+gelöschte Nachricht um). In `dev`/`test` werden Demo-Konten mit Endung
+`@mailhub.test` in `DemoMailboxSession` gehüllt: Lese-/Sync-Aufrufe gehen
+weiter an die echte Session (die `.invalid`-Hosts schlagen fehl), die
+Aktionsmethoden simulieren Erfolg, damit die UI mit den Demo-Daten testbar ist
+(Produktion ist nicht betroffen).
+
 **Umsetzung Mail-Aktionen (Block 13):** `MailActionService` führt explizite
 Aktionen für eine einzelne Nachricht aus und hält den lokalen Cache danach
 transaktional aktuell. Lesen/Ungelesen/Markiert ändern `\Seen`/`\Flagged` per

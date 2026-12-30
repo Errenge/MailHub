@@ -25,6 +25,9 @@ services:
 
     App\Service\Imap\MailboxFactoryInterface: '@App\Service\Imap\ImapEngineMailboxFactory'
     App\Service\Imap\MailboxClientInterface: '@App\Service\Imap\ImapEngineMailboxClient'
+    App\Service\Imap\ImapEngineMailboxClient:
+        arguments:
+            $environment: '%kernel.environment%'
 
     mailhub.lock.sync_store:
         class: Symfony\Component\Lock\Store\DoctrineDbalPostgreSqlStore

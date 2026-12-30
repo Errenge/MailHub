@@ -136,7 +136,8 @@ Alternativ per Kommandozeile im Container:
 - Block 11 abgeschlossen: Nachrichtendetail mit sicherem HTML-Sanitizer, Lazy-Load von Body/Anhängen per IMAP, geschütztem Anhang-Download, Aufräumlogik, Cache-Cleanup-Command und Dev-Demo-Datensatz (`app:demo:seed`).
 - Block 12 abgeschlossen: Volltextsuche über PostgreSQL (`tsvector`/GIN, `german`-Konfiguration, Trigger), Such-UI mit Konto-/Ordner-Filter, Pagination und sicherer Trefferhervorhebung.
 - Block 13 abgeschlossen: Mail-Aktions-Service (IMAP: Gelesen/Ungelesen, Markiert, Verschieben/Löschen mit `UID MOVE` bzw. UIDPLUS-Fallback und gezieltem `UID EXPUNGE`, Cache-/Datei-Nachführung, Konto-Lock).
-- Nächster Schritt: Block 14 – Aktions-UI (Verschieben, Löschen, Flags).
+- Block 14 abgeschlossen: Aktions-UI in Liste/Suche/Detail (Gelesen/Ungelesen, Markiert mit Stern-Marker und Filter „Nur markierte“, Verschieben, Löschen mit Papierkorb-/Endgültig-Bestätigung, POST + CSRF + Rate-Limit, Flash-Meldungen, Demo-Aktionssimulation nur in `dev`/`test`).
+- Nächster Schritt: Block 15 – Senden-Kern + Anhang-Validierung (SMTP).
 
 ## Anmeldung
 
@@ -152,3 +153,4 @@ Für Browser-Tests gibt es `app:demo:seed` (nur `APP_ENV=dev`/`test`, in Prod ab
 
 - `docker compose exec -T php php bin/console app:demo:seed` legt bzw. ersetzt die Demo-Konten `demo.gmx@mailhub.test`, `demo.firma@mailhub.test` und `demo.fehler@mailhub.test` mit Ordnern, 11 Nachrichten (gelesen/ungelesen, mit/ohne Anhang), gecachten Bodies und zwei Demo-Anhängen an. Echte Konten bleiben unberührt; die Demo-Konten nutzen `.invalid`-Hosts und Dummy-Zugangsdaten, damit keine echten Mailserver kontaktiert werden.
 - Danach auf `/login` den Button „Als Dev-Admin anmelden“ nutzen; Startseite `/` zeigt die Unified Inbox, `/accounts` die Kontenverwaltung.
+- Aktionen (Gelesen/Ungelesen, Markiert, Verschieben, Löschen) sind für Demo-Konten in `dev`/`test` lokal testbar: die simulierte Demo-Session aktualisiert den lokalen Cache, ohne einen echten Mailserver zu kontaktieren; der Hintergrund-Sync bleibt für die `.invalid`-Hosts wirkungslos. Markierte Nachrichten erscheinen mit Stern-Marker und lassen sich über „Nur markierte“ filtern; eine Demo-Nachricht ist bereits markiert.

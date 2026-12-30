@@ -114,6 +114,27 @@ final class MessageRepositoryTest extends KernelTestCase
         self::assertSame(2, $this->messages->countMatching($unreadFilter));
     }
 
+    public function testFlaggedOnlyFilterWorksInInboxAndFolderAndCanCombineWithUnread(): void
+    {
+        $work = $this->createAccount('Work Mail', 'work@example.com');
+        $inbox = $this->createFolder($work, 'INBOX', SpecialFolderRole::Inbox);
+        $this->createMessage($work, $inbox, 1, 'Markiert Ungelesen', new \DateTimeImmutable('2026-12-29 10:00:00'), isRead: false, isFlagged: true);
+        $this->createMessage($work, $inbox, 2, 'Markiert Gelesen', new \DateTimeImmutable('2026-12-29 12:00:00'), isRead: true, isFlagged: true);
+        $this->createMessage($work, $inbox, 3, 'Nicht Markiert', new \DateTimeImmutable('2026-12-29 11:00:00'), isRead: false, isFlagged: false);
+        $this->entityManager->flush();
+
+        $flaggedInbox = new MessageListFilter(account: $work, inboxOnly: true, flaggedOnly: true);
+        self::assertSame(['Markiert Gelesen', 'Markiert Ungelesen'], $this->subjects($this->messages->findPage($flaggedInbox, 25, 0)));
+        self::assertSame(2, $this->messages->countMatching($flaggedInbox));
+
+        $flaggedUnread = new MessageListFilter(account: $work, inboxOnly: true, unreadOnly: true, flaggedOnly: true);
+        self::assertSame(['Markiert Ungelesen'], $this->subjects($this->messages->findPage($flaggedUnread, 25, 0)));
+        self::assertSame(1, $this->messages->countMatching($flaggedUnread));
+
+        $flaggedFolder = new MessageListFilter(folder: $inbox, flaggedOnly: true);
+        self::assertSame(['Markiert Gelesen', 'Markiert Ungelesen'], $this->subjects($this->messages->findPage($flaggedFolder, 25, 0)));
+    }
+
     public function testCountUnreadInInboxCountsOnlyActiveInboxFolders(): void
     {
         $work = $this->createAccount('Work Mail', 'work@example.com');
@@ -169,6 +190,7 @@ final class MessageRepositoryTest extends KernelTestCase
         ?\DateTimeImmutable $date,
         ?\DateTimeImmutable $createdAt = null,
         bool $isRead = false,
+        bool $isFlagged = false,
     ): Message {
         $message = new Message(
             account: $account,
@@ -177,6 +199,7 @@ final class MessageRepositoryTest extends KernelTestCase
             subject: $subject,
             date: $date,
             isRead: $isRead,
+            isFlagged: $isFlagged,
             createdAt: $createdAt,
         );
         $this->entityManager->persist($message);

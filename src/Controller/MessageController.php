@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Enum\SpecialFolderRole;
 use App\Repository\AttachmentRepository;
+use App\Repository\FolderRepository;
 use App\Repository\MessageRepository;
 use App\Service\Account\AccountErrorMessageResolver;
 use App\Service\Attachment\AttachmentFilenameSanitizer;
@@ -24,6 +25,7 @@ final class MessageController extends AbstractController
 {
     public function __construct(
         private readonly MessageRepository $messages,
+        private readonly FolderRepository $folders,
         private readonly AttachmentRepository $attachments,
         private readonly MessageContentLoader $contentLoader,
         private readonly AttachmentStorage $attachmentStorage,
@@ -62,6 +64,7 @@ final class MessageController extends AbstractController
             'folder_label' => $folderLabel,
             'account' => $account,
             'load_error' => $loadError,
+            'move_folders' => $this->folders->findActiveGroupedByAccount(),
             'navigation' => $this->navigation->build(),
             'selected_account_id' => null,
             'current_folder_id' => $folder->getId()->toRfc4122(),

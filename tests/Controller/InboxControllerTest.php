@@ -195,6 +195,52 @@ final class InboxControllerTest extends WebTestCase
         self::assertStringContainsString('Nur im Inbox-Ordner', (string) $crawler->filter('section[aria-labelledby="folder-heading"]')->text());
     }
 
+    public function testFlaggedFilterShowsMarkedMessagesAndStarMarker(): void
+    {
+        $client = $this->createAuthenticatedClient();
+        $work = $this->createAccount('Work Mail', 'work@example.com');
+        $inbox = $this->createFolder($work, 'INBOX', SpecialFolderRole::Inbox);
+        $flagged = $this->createMessage($work, $inbox, 1, 'Markierte Mail', new \DateTimeImmutable('2026-12-29 10:00:00'));
+        $flagged->setFlags(false, true);
+        $this->createMessage($work, $inbox, 2, 'Normale Mail', new \DateTimeImmutable('2026-12-29 09:00:00'));
+        $this->entityManager()->flush();
+        $inboxId = $inbox->getId()->toRfc4122();
+        $workId = $work->getId()->toRfc4122();
+
+        $crawler = $client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        $content = (string) $crawler->filter('section[aria-labelledby="inbox-heading"]')->text();
+        self::assertStringContainsString('Markierte Mail', $content);
+        self::assertStringContainsString('Normale Mail', $content);
+        self::assertStringContainsString('Markiert', $content);
+        self::assertCount(1, $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/?flagged=1', 'Nur markierte'));
+
+        $crawler = $client->request('GET', '/?flagged=1');
+        self::assertResponseIsSuccessful();
+        $content = (string) $crawler->filter('section[aria-labelledby="inbox-heading"]')->text();
+        self::assertStringContainsString('Markierte Mail', $content);
+        self::assertStringNotContainsString('Normale Mail', $content);
+        self::assertStringContainsString('Nachrichten: 1', $content);
+        $showAll = $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/', 'Alle anzeigen');
+        self::assertCount(1, $showAll);
+        self::assertSame('true', $showAll->attr('aria-pressed'));
+
+        $crawler = $client->request('GET', '/folders/'.$inboxId.'?flagged=1');
+        self::assertResponseIsSuccessful();
+        $content = (string) $crawler->filter('section[aria-labelledby="folder-heading"]')->text();
+        self::assertStringContainsString('Markierte Mail', $content);
+        self::assertStringNotContainsString('Normale Mail', $content);
+
+        $crawler = $client->request('GET', '/?account='.$workId.'&flagged=1');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Gefiltert nach Konto: Work Mail', (string) $crawler->filter('section[aria-labelledby="inbox-heading"]')->text());
+        self::assertCount(1, $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/?flagged=1', 'Filter zurücksetzen'));
+
+        $crawler = $client->request('GET', '/?account='.$workId.'&unread=1&flagged=1');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/?unread=1&flagged=1', 'Filter zurücksetzen'));
+    }
+
     public function testEmptyStates(): void
     {
         $client = $this->createAuthenticatedClient();
@@ -217,12 +263,28 @@ final class InboxControllerTest extends WebTestCase
         self::assertStringContainsString('Keine ungelesenen Nachrichten', (string) $crawler->filter('main')->text());
         self::assertGreaterThanOrEqual(1, $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/', 'Alle anzeigen')->count());
 
+        $crawler = $client->request('GET', '/?flagged=1');
+        self::assertStringContainsString('Keine markierten Nachrichten', (string) $crawler->filter('main')->text());
+        self::assertGreaterThanOrEqual(1, $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/', 'Alle anzeigen')->count());
+
+        $crawler = $client->request('GET', '/?unread=1&flagged=1');
+        self::assertStringContainsString('Keine passenden Nachrichten', (string) $crawler->filter('main')->text());
+        self::assertCount(1, $this->link($crawler, 'section[aria-labelledby="inbox-heading"]', '/', 'Alle anzeigen'));
+
         $crawler = $client->request('GET', '/folders/'.$inboxId);
         self::assertStringContainsString('Keine Nachrichten in diesem Ordner', (string) $crawler->filter('main')->text());
 
         $crawler = $client->request('GET', '/folders/'.$inboxId.'?unread=1');
         self::assertStringContainsString('Keine ungelesenen Nachrichten in diesem Ordner', (string) $crawler->filter('main')->text());
         self::assertGreaterThanOrEqual(1, $this->link($crawler, 'section[aria-labelledby="folder-heading"]', '/folders/'.$inboxId, 'Alle anzeigen')->count());
+
+        $crawler = $client->request('GET', '/folders/'.$inboxId.'?flagged=1');
+        self::assertStringContainsString('Keine markierten Nachrichten in diesem Ordner', (string) $crawler->filter('main')->text());
+        self::assertGreaterThanOrEqual(1, $this->link($crawler, 'section[aria-labelledby="folder-heading"]', '/folders/'.$inboxId, 'Alle anzeigen')->count());
+
+        $crawler = $client->request('GET', '/folders/'.$inboxId.'?unread=1&flagged=1');
+        self::assertStringContainsString('Keine passenden Nachrichten in diesem Ordner', (string) $crawler->filter('main')->text());
+        self::assertCount(1, $this->link($crawler, 'section[aria-labelledby="folder-heading"]', '/folders/'.$inboxId, 'Alle anzeigen'));
     }
 
     public function testPaginationOrdersNewestFirstAndPreservesUnreadFilter(): void

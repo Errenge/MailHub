@@ -39,10 +39,13 @@
                 total_pages: total_pages,
                 total_messages: total_messages,
                 unread_only: unread_only,
+                flagged_only: flagged_only,
                 route_name: route_name,
                 route_params: route_params,
                 filter_toggle_url: filter_toggle_url,
+                flagged_toggle_url: flagged_toggle_url,
                 empty_state: empty_state,
+                move_folders: move_folders|default({}),
             } only %}
         </section>
     </div>

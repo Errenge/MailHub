@@ -1,0 +1,86 @@
+{#
+    Single-message actions (read/unread, flag, move, delete).
+    Variables:
+      message (Message, required)
+      move_folders (array<string, list<Folder>>, required)
+      redirect (string, required) internal path to return to after an action
+#}
+{% set messageId = message.id.toRfc4122() %}
+{% set subjectText = message.subject ?: ('inbox.no_subject'|trans) %}
+{% set subjectParams = {'%subject%': subjectText} %}
+{% set folders = (move_folders|default({}))[message.account.id.toRfc4122()]|default([]) %}
+{% set alternativeFolders = folders|filter(folder => folder.id.toRfc4122() != message.folder.id.toRfc4122() and folder.role.value != 'trash') %}
+{% set buttonBase = 'inline-flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-2 text-xs font-medium focus:outline-none focus:ring-2' %}
+{% set neutralButton = buttonBase ~ ' border-slate-300 bg-white text-slate-700 hover:bg-slate-100 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-sky-400' %}
+{% set dangerButton = buttonBase ~ ' border-red-200 bg-white text-red-700 hover:bg-red-50 focus:ring-red-600 dark:border-red-800 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950 dark:focus:ring-red-400' %}
+{% set selectClass = 'h-8 shrink-0 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900 shadow-sm focus:border-sky-600 focus:outline-none focus:ring-1 focus:ring-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-400 dark:focus:ring-sky-400' %}
+
+<div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 pt-0.5 pb-1" role="group" aria-label="{{ 'message.actions.label_for'|trans(subjectParams) }}">
+    {% if message.isRead %}
+        <form method="post" action="{{ path('app_message_mark_unread', {id: messageId}) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_unread_' ~ messageId) }}">
+            <input type="hidden" name="redirect" value="{{ redirect }}">
+            <button type="submit" class="{{ neutralButton }}" aria-label="{{ 'message.actions.mark_unread_for'|trans(subjectParams) }}">{{ 'message.actions.mark_unread'|trans }}</button>
+        </form>
+    {% else %}
+        <form method="post" action="{{ path('app_message_mark_read', {id: messageId}) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_read_' ~ messageId) }}">
+            <input type="hidden" name="redirect" value="{{ redirect }}">
+            <button type="submit" class="{{ neutralButton }}" aria-label="{{ 'message.actions.mark_read_for'|trans(subjectParams) }}">{{ 'message.actions.mark_read'|trans }}</button>
+        </form>
+    {% endif %}
+
+    {% if message.isFlagged %}
+        <form method="post" action="{{ path('app_message_unflag', {id: messageId}) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_unflag_' ~ messageId) }}">
+            <input type="hidden" name="redirect" value="{{ redirect }}">
+            <button type="submit" class="{{ neutralButton }}" aria-label="{{ 'message.actions.unflag_for'|trans(subjectParams) }}">{{ 'message.actions.unflag'|trans }}</button>
+        </form>
+    {% else %}
+        <form method="post" action="{{ path('app_message_flag', {id: messageId}) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_flag_' ~ messageId) }}">
+            <input type="hidden" name="redirect" value="{{ redirect }}">
+            <button type="submit" class="{{ neutralButton }}" aria-label="{{ 'message.actions.flag_for'|trans(subjectParams) }}">{{ 'message.actions.flag'|trans }}</button>
+        </form>
+    {% endif %}
+
+    {% if alternativeFolders is not empty %}
+        <form method="post" action="{{ path('app_message_move', {id: messageId}) }}" class="flex shrink-0 items-center gap-1.5">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('message_move_' ~ messageId) }}">
+            <input type="hidden" name="redirect" value="{{ redirect }}">
+            <label for="move-folder-{{ messageId }}" class="sr-only">{{ 'message.actions.move_target_for'|trans(subjectParams) }}</label>
+            <select id="move-folder-{{ messageId }}" name="folder_id" required class="{{ selectClass }}">
+                <option value="">{{ 'message.actions.choose_folder'|trans }}</option>
+                {% for folder in alternativeFolders %}
+                    <option value="{{ folder.id.toRfc4122() }}">
+                        {{ folder.role.value == 'other' ? folder.name : ('account.folder.role.' ~ folder.role.value)|trans }}
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="{{ neutralButton }}" aria-label="{{ 'message.actions.move_for'|trans(subjectParams) }}">{{ 'message.actions.move'|trans }}</button>
+        </form>
+    {% endif %}
+
+    {% set isTrash = message.folder.role.value == 'trash' %}
+    {% set deleteTokenId = isTrash ? 'message_delete_permanent_' ~ messageId : 'message_delete_' ~ messageId %}
+    <form
+        method="post"
+        action="{{ path('app_message_delete', {id: messageId}) }}"
+        data-controller="confirm"
+        data-confirm="{{ isTrash ? 'message.actions.delete_permanent_confirm'|trans : 'message.actions.delete_trash_confirm'|trans }}"
+    >
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token(deleteTokenId) }}">
+        <input type="hidden" name="redirect" value="{{ redirect }}">
+        {% if isTrash %}
+            <input type="hidden" name="permanent" value="1">
+        {% endif %}
+        <button
+            type="submit"
+            class="{{ dangerButton }}"
+            aria-label="{{ (isTrash ? 'message.actions.delete_permanent_for' : 'message.actions.delete_for')|trans(subjectParams) }}"
+        >
+            {{ isTrash ? 'message.actions.delete_permanent'|trans : 'message.actions.delete'|trans }}
+        </button>
+        {% include '_confirm_dialog.html.twig' with {dialog_id: 'delete-message-' ~ messageId} only %}
+    </form>
+</div>

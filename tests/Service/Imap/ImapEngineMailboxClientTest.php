@@ -8,6 +8,7 @@ use App\Entity\Account;
 use App\Enum\MailProvider;
 use App\Enum\TlsMode;
 use App\Service\Crypto\EncryptionService;
+use App\Service\Imap\DemoMailboxSession;
 use App\Service\Imap\Exception\ImapAuthenticationException;
 use App\Service\Imap\Exception\ImapConnectionException;
 use App\Service\Imap\Exception\ImapOperationException;
@@ -215,6 +216,22 @@ final class ImapEngineMailboxClientTest extends TestCase
         }
     }
 
+    public function testWrapsDemoAccountsOnlyInDevAndTest(): void
+    {
+        $encryption = new EncryptionService(self::VALID_KEY);
+        $account = $this->createAccount($encryption->encrypt('mail-password'), 'demo.gmx@mailhub.test');
+        $nonDemoAccount = $this->createAccount($encryption->encrypt('mail-password'), 'user@example.com');
+        $mailbox = new FakeMailbox();
+        $devClient = new ImapEngineMailboxClient($encryption, new FakeMailboxFactory($mailbox), 'dev');
+        $testClient = new ImapEngineMailboxClient($encryption, new FakeMailboxFactory($mailbox), 'test');
+        $prodClient = new ImapEngineMailboxClient($encryption, new FakeMailboxFactory($mailbox), 'prod');
+
+        self::assertInstanceOf(DemoMailboxSession::class, $devClient->openSession($account));
+        self::assertInstanceOf(DemoMailboxSession::class, $testClient->openSession($account));
+        self::assertNotInstanceOf(DemoMailboxSession::class, $devClient->openSession($nonDemoAccount));
+        self::assertNotInstanceOf(DemoMailboxSession::class, $prodClient->openSession($account));
+    }
+
     private function commandException(string $command): ImapCommandException
     {
         return ImapCommandException::make(
@@ -223,11 +240,11 @@ final class ImapEngineMailboxClientTest extends TestCase
         );
     }
 
-    private function createAccount(?string $encryptedPassword): Account
+    private function createAccount(?string $encryptedPassword, string $emailAddress = 'user@example.com'): Account
     {
         $account = new Account(
             name: 'Test Mail',
-            emailAddress: 'user@example.com',
+            emailAddress: $emailAddress,
             provider: MailProvider::Gmx,
             imapHost: 'imap.gmx.net',
             imapPort: 993,

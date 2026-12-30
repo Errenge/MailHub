@@ -47,6 +47,20 @@ final class FolderRepository extends ServiceEntityRepository
         return $result;
     }
 
+    /**
+     * @return array<string, list<Folder>> keyed by account UUID
+     */
+    public function findActiveGroupedByAccount(): array
+    {
+        $grouped = [];
+
+        foreach ($this->findAllActiveOrderedByAccountAndName() as $folder) {
+            $grouped[$folder->getAccount()->getId()->toRfc4122()][] = $folder;
+        }
+
+        return $grouped;
+    }
+
     public function findOneByAccountAndName(Account $account, string $name): ?Folder
     {
         return $this->findOneBy(['account' => $account, 'name' => $name]);

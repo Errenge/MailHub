@@ -74,6 +74,15 @@ final class SearchController extends AbstractController
             $routeParams['folder'] = $selectedFolder->getId()->toRfc4122();
         }
 
+        $moveFolders = $this->folders->findActiveGroupedByAccount();
+        $folders = [];
+
+        foreach ($moveFolders as $accountFolders) {
+            foreach ($accountFolders as $folder) {
+                $folders[] = $folder;
+            }
+        }
+
         return $this->render('search/index.html.twig', [
             'query' => $query,
             'error' => $error,
@@ -85,7 +94,8 @@ final class SearchController extends AbstractController
             'selected_account_id' => $selectedAccount?->getId()->toRfc4122(),
             'selected_folder_id' => $selectedFolder?->getId()->toRfc4122(),
             'accounts' => $this->accounts->findAllOrderedByName(),
-            'folders' => $this->folders->findAllActiveOrderedByAccountAndName(),
+            'folders' => $folders,
+            'move_folders' => $moveFolders,
             'navigation' => $this->navigation->build(),
             'current_folder_id' => null,
             'route_name' => 'app_search',

@@ -14,6 +14,7 @@ final readonly class MessageListFilter
         public ?Folder $folder = null,
         public bool $inboxOnly = false,
         public bool $unreadOnly = false,
+        public bool $flaggedOnly = false,
     ) {
     }
 }

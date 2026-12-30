@@ -41,10 +41,12 @@ final class HomeController extends AbstractController
         }
 
         $unreadOnly = $request->query->getBoolean('unread');
+        $flaggedOnly = $request->query->getBoolean('flagged');
         $filter = new MessageListFilter(
             account: $selectedAccount,
             inboxOnly: true,
             unreadOnly: $unreadOnly,
+            flaggedOnly: $flaggedOnly,
         );
         [$messages, $page, $totalPages, $totalMessages] = $this->loadPage($filter, $request);
         $routeParams = [];
@@ -57,14 +59,29 @@ final class HomeController extends AbstractController
             $routeParams['unread'] = 1;
         }
 
-        $toggleParams = $routeParams;
-        unset($toggleParams['unread']);
-
-        if (!$unreadOnly) {
-            $toggleParams['unread'] = 1;
+        if ($flaggedOnly) {
+            $routeParams['flagged'] = 1;
         }
 
-        $filterToggleUrl = $this->generateUrl('app_home', $toggleParams);
+        $unreadToggleParams = $routeParams;
+        unset($unreadToggleParams['unread']);
+
+        if (!$unreadOnly) {
+            $unreadToggleParams['unread'] = 1;
+        }
+
+        $flaggedToggleParams = $routeParams;
+        unset($flaggedToggleParams['flagged']);
+
+        if (!$flaggedOnly) {
+            $flaggedToggleParams['flagged'] = 1;
+        }
+
+        $clearFilterParams = $routeParams;
+        unset($clearFilterParams['unread'], $clearFilterParams['flagged']);
+        $filterToggleUrl = $this->generateUrl('app_home', $unreadToggleParams);
+        $flaggedToggleUrl = $this->generateUrl('app_home', $flaggedToggleParams);
+        $clearFilterUrl = $this->generateUrl('app_home', $clearFilterParams);
         $navigation = $this->navigation->build();
 
         return $this->render('home.html.twig', [
@@ -73,6 +90,7 @@ final class HomeController extends AbstractController
             'total_pages' => $totalPages,
             'total_messages' => $totalMessages,
             'unread_only' => $unreadOnly,
+            'flagged_only' => $flaggedOnly,
             'selected_account' => $selectedAccount,
             'selected_account_id' => $selectedAccount?->getId()->toRfc4122(),
             'current_folder_id' => null,
@@ -80,7 +98,9 @@ final class HomeController extends AbstractController
             'route_name' => 'app_home',
             'route_params' => $routeParams,
             'filter_toggle_url' => $filterToggleUrl,
-            'empty_state' => $this->inboxEmptyState([] !== $navigation['accounts'], $unreadOnly, $filterToggleUrl),
+            'flagged_toggle_url' => $flaggedToggleUrl,
+            'empty_state' => $this->inboxEmptyState([] !== $navigation['accounts'], $unreadOnly, $flaggedOnly, $filterToggleUrl, $flaggedToggleUrl, $clearFilterUrl),
+            'move_folders' => $this->folders->findActiveGroupedByAccount(),
         ]);
     }
 
@@ -90,9 +110,11 @@ final class HomeController extends AbstractController
         $folder = $this->folders->findOneById($id) ?? throw $this->createNotFoundException();
         $folderId = $folder->getId()->toRfc4122();
         $unreadOnly = $request->query->getBoolean('unread');
+        $flaggedOnly = $request->query->getBoolean('flagged');
         $filter = new MessageListFilter(
             folder: $folder,
             unreadOnly: $unreadOnly,
+            flaggedOnly: $flaggedOnly,
         );
         [$messages, $page, $totalPages, $totalMessages] = $this->loadPage($filter, $request);
         $routeParams = ['id' => $folderId];
@@ -101,13 +123,29 @@ final class HomeController extends AbstractController
             $routeParams['unread'] = 1;
         }
 
-        $toggleParams = ['id' => $folderId];
-
-        if (!$unreadOnly) {
-            $toggleParams['unread'] = 1;
+        if ($flaggedOnly) {
+            $routeParams['flagged'] = 1;
         }
 
-        $filterToggleUrl = $this->generateUrl('app_folder_show', $toggleParams);
+        $unreadToggleParams = $routeParams;
+        unset($unreadToggleParams['unread']);
+
+        if (!$unreadOnly) {
+            $unreadToggleParams['unread'] = 1;
+        }
+
+        $flaggedToggleParams = $routeParams;
+        unset($flaggedToggleParams['flagged']);
+
+        if (!$flaggedOnly) {
+            $flaggedToggleParams['flagged'] = 1;
+        }
+
+        $clearFilterParams = $routeParams;
+        unset($clearFilterParams['unread'], $clearFilterParams['flagged']);
+        $filterToggleUrl = $this->generateUrl('app_folder_show', $unreadToggleParams);
+        $flaggedToggleUrl = $this->generateUrl('app_folder_show', $flaggedToggleParams);
+        $clearFilterUrl = $this->generateUrl('app_folder_show', $clearFilterParams);
         $navigation = $this->navigation->build();
         $folderLabel = SpecialFolderRole::Other === $folder->getRole()
             ? $folder->getName()
@@ -122,6 +160,7 @@ final class HomeController extends AbstractController
             'total_pages' => $totalPages,
             'total_messages' => $totalMessages,
             'unread_only' => $unreadOnly,
+            'flagged_only' => $flaggedOnly,
             'selected_account' => null,
             'selected_account_id' => null,
             'current_folder_id' => $folderId,
@@ -129,7 +168,9 @@ final class HomeController extends AbstractController
             'route_name' => 'app_folder_show',
             'route_params' => $routeParams,
             'filter_toggle_url' => $filterToggleUrl,
-            'empty_state' => $this->folderEmptyState($unreadOnly, $filterToggleUrl),
+            'flagged_toggle_url' => $flaggedToggleUrl,
+            'empty_state' => $this->folderEmptyState($unreadOnly, $flaggedOnly, $filterToggleUrl, $flaggedToggleUrl, $clearFilterUrl),
+            'move_folders' => $this->folders->findActiveGroupedByAccount(),
         ]);
     }
 
@@ -149,8 +190,14 @@ final class HomeController extends AbstractController
     /**
      * @return array{title: string, description: string, action_label?: string, action_url?: string}
      */
-    private function inboxEmptyState(bool $hasAccounts, bool $unreadOnly, string $filterToggleUrl): array
-    {
+    private function inboxEmptyState(
+        bool $hasAccounts,
+        bool $unreadOnly,
+        bool $flaggedOnly,
+        string $unreadToggleUrl,
+        string $flaggedToggleUrl,
+        string $clearFilterUrl,
+    ): array {
         if (!$hasAccounts) {
             return [
                 'title' => $this->translator->trans('inbox.empty.no_accounts.title'),
@@ -160,12 +207,30 @@ final class HomeController extends AbstractController
             ];
         }
 
+        if ($unreadOnly && $flaggedOnly) {
+            return [
+                'title' => $this->translator->trans('inbox.empty.filtered_inbox.title'),
+                'description' => $this->translator->trans('inbox.empty.filtered_inbox.description'),
+                'action_label' => $this->translator->trans('inbox.show_all'),
+                'action_url' => $clearFilterUrl,
+            ];
+        }
+
         if ($unreadOnly) {
             return [
                 'title' => $this->translator->trans('inbox.empty.unread_inbox.title'),
                 'description' => $this->translator->trans('inbox.empty.unread_inbox.description'),
                 'action_label' => $this->translator->trans('inbox.show_all'),
-                'action_url' => $filterToggleUrl,
+                'action_url' => $unreadToggleUrl,
+            ];
+        }
+
+        if ($flaggedOnly) {
+            return [
+                'title' => $this->translator->trans('inbox.empty.flagged_inbox.title'),
+                'description' => $this->translator->trans('inbox.empty.flagged_inbox.description'),
+                'action_label' => $this->translator->trans('inbox.show_all'),
+                'action_url' => $flaggedToggleUrl,
             ];
         }
 
@@ -180,14 +245,37 @@ final class HomeController extends AbstractController
     /**
      * @return array{title: string, description: string, action_label?: string, action_url?: string}
      */
-    private function folderEmptyState(bool $unreadOnly, string $filterToggleUrl): array
-    {
+    private function folderEmptyState(
+        bool $unreadOnly,
+        bool $flaggedOnly,
+        string $unreadToggleUrl,
+        string $flaggedToggleUrl,
+        string $clearFilterUrl,
+    ): array {
+        if ($unreadOnly && $flaggedOnly) {
+            return [
+                'title' => $this->translator->trans('inbox.empty.filtered_folder.title'),
+                'description' => $this->translator->trans('inbox.empty.filtered_folder.description'),
+                'action_label' => $this->translator->trans('inbox.show_all'),
+                'action_url' => $clearFilterUrl,
+            ];
+        }
+
         if ($unreadOnly) {
             return [
                 'title' => $this->translator->trans('inbox.empty.unread_folder.title'),
                 'description' => $this->translator->trans('inbox.empty.unread_folder.description'),
                 'action_label' => $this->translator->trans('inbox.show_all'),
-                'action_url' => $filterToggleUrl,
+                'action_url' => $unreadToggleUrl,
+            ];
+        }
+
+        if ($flaggedOnly) {
+            return [
+                'title' => $this->translator->trans('inbox.empty.flagged_folder.title'),
+                'description' => $this->translator->trans('inbox.empty.flagged_folder.description'),
+                'action_label' => $this->translator->trans('inbox.show_all'),
+                'action_url' => $flaggedToggleUrl,
             ];
         }
 

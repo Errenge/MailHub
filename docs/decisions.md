@@ -290,3 +290,22 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Alternativen:** keine (Freigabeentscheidung).
 - **Konsequenzen:** Weiter mit Block 14 (Aktions-UI: POST/DELETE + CSRF,
   Rate-Limit, Bestätigungsdialog, Flash-Meldungen) laut Plan.
+
+## 2026-12-30 – Freigabe Block 14
+
+- **Entscheidung:** Block 14 (Aktions-UI: Gelesen/Ungelesen, Markiert,
+  Verschieben mit Zielordner-Auswahl, Löschen in Papierkorb bzw. endgültig nur
+  im Papierkorb mit Bestätigungsdialog; POST + CSRF + Rate-Limit; Flash-
+  Meldungen; interne Redirects; kompakte einzeilige Aktionsleiste; Stern-Marker
+  und Filter „Nur markierte“; Demo-Aktionssimulation nur in `dev`/`test` für
+  `@mailhub.test`) wurde nach Preview-Feedback (einheitliche/kompakte Buttons,
+  sichtbare Markierung inkl. Filter) vom Betreiber freigegeben und in `main`
+  übernommen.
+- **Kontext/Grund:** Review ohne offene Befunde nach Nachbesserungen (u. a.
+  endgültiges Löschen nur im Papierkorb mit eigenem CSRF-Token, Demo-Papierkorb
+  für „Demo Firma“, Query/Path-Redirect-Validierung, accessible Namen mit
+  Betreff, Filter-Reset/Leerzustände); Tests auf dem Server grün (329 Tests,
+  2507 Prüfungen); Demo-Daten mit markierter Beispielnachricht neu eingespielt.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Weiter mit Block 15 (Senden-Kern + Anhang-Validierung)
+  laut Plan.

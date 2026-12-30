@@ -112,7 +112,12 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   niemals globales `EXPUNGE`; Papierkorb-/Zielordner-Validierung;
   transaktionale Cache-/Datei-Nachführung; Konto-Lock gegen Sync-Rennen;
   Modified-UTF-7-Ordnerpfade); Tests; freigegeben und in `main`.
-- **Nächster Block 14:** Aktions-UI (Verschieben, Löschen, Flags).
+- **Block 14 (2026-12-30):** Aktions-UI (Gelesen/Ungelesen, Markiert,
+  Verschieben, Löschen mit Papierkorb-/Endgültig-Bestätigung, POST + CSRF +
+  Rate-Limit, Flash-Meldungen, kompakte einzeilige Aktionsleiste, Stern-Marker
+  und Filter „Nur markierte“, Demo-Aktionssimulation nur in `dev`/`test`);
+  Tests; freigegeben und in `main`.
+- **Nächster Block 15:** Senden-Kern + Anhang-Validierung (SMTP).
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
   angelegt; bis dahin lokal.

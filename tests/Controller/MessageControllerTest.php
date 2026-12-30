@@ -73,6 +73,7 @@ final class MessageControllerTest extends WebTestCase
             subject: 'Quartalsbericht',
         );
         $message->setBodyContent('Plain Body', '<p>HTML Body</p>', new \DateTimeImmutable());
+        $message->setFlags(false, true);
         $storage = $this->attachmentStorage();
         $storagePath = $storage->store('PDFDATA');
         $attachment = new Attachment($message, 'Bericht.pdf', 'application/pdf', 7);
@@ -96,6 +97,7 @@ final class MessageControllerTest extends WebTestCase
         self::assertStringContainsString('Plain Body', $content);
         self::assertStringContainsString('HTML Body', $content);
         self::assertStringContainsString('Bericht.pdf', $content);
+        self::assertStringContainsString('Markiert', $content);
         self::assertCount(1, $crawler->filter('article a[href="/attachments/'.$attachmentId.'"]'));
         self::assertCount(1, $crawler->filter('article a[href^="/folders/"]'));
     }

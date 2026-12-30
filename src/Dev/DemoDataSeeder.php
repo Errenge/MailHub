@@ -206,7 +206,8 @@ final readonly class DemoDataSeeder
         $firmInbox = $this->createFolder($firm, 'INBOX', SpecialFolderRole::Inbox);
         $firmProjects = $this->createFolder($firm, 'Projekte', SpecialFolderRole::Other);
         $firmSent = $this->createFolder($firm, 'Sent', SpecialFolderRole::Sent);
-        $folders += 3;
+        $this->createFolder($firm, 'Trash', SpecialFolderRole::Trash);
+        $folders += 4;
 
         $this->addMessage(
             $firm,
@@ -220,6 +221,7 @@ final readonly class DemoDataSeeder
             '<p>Guten Tag,</p><p>anbei erhalten Sie das aktualisierte <strong>Angebot für 2027</strong>.</p>',
             $now->modify('-2 hours'),
             isRead: false,
+            isFlagged: true,
             attachments: [
                 ['name' => 'Angebot.txt', 'mime' => 'text/plain', 'content' => "Demo-Angebot 2027\nPosition 1: Beispiel\n"],
             ],
@@ -342,6 +344,7 @@ final readonly class DemoDataSeeder
         string $bodyHtml,
         \DateTimeImmutable $date,
         bool $isRead,
+        bool $isFlagged = false,
         string $toName = '',
         string $toEmail = '',
         array $attachments = [],
@@ -360,6 +363,7 @@ final readonly class DemoDataSeeder
             size: \strlen($bodyText),
             hasAttachments: [] !== $attachments,
             isRead: $isRead,
+            isFlagged: $isFlagged,
         );
         $message->setSnippet($snippet);
         $message->setBodyContent($bodyText, $this->htmlSanitizer->sanitize($bodyHtml), new \DateTimeImmutable());
