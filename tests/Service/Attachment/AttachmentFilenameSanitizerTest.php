@@ -45,7 +45,7 @@ final class AttachmentFilenameSanitizerTest extends TestCase
     {
         $sanitizer = new AttachmentFilenameSanitizer();
 
-        self::assertSame('anhang.pdf', $sanitizer->asciiFallback('日本語.pdf'));
-        self::assertSame('anhang', $sanitizer->asciiFallback('日本語'));
+        self::assertSame('anhang.pdf', $sanitizer->asciiFallback('😀.pdf'));
+        self::assertSame('anhang', $sanitizer->asciiFallback('😀'));
     }
 }
