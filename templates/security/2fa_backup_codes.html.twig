@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'two_factor.setup.backup_title'|trans }} – {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-2xl">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">{{ 'two_factor.setup.backup_title'|trans }}</h1>
+        <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">{{ 'two_factor.setup.backup_intro'|trans }}</p>
+
+        <section class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950/50">
+            <p class="text-sm font-medium text-amber-900 dark:text-amber-200">{{ 'two_factor.setup.backup_warning'|trans }}</p>
+            <ul class="mt-4 grid grid-cols-1 gap-2 font-mono text-base sm:grid-cols-2" aria-label="{{ 'two_factor.setup.backup_title'|trans }}">
+                {% for code in backup_codes %}
+                    <li class="rounded-md border border-amber-200 bg-white px-3 py-2 text-center tracking-widest text-slate-900 dark:border-amber-800 dark:bg-slate-900 dark:text-slate-100">{{ code }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <div class="mt-6">
+            <a
+                href="{{ path('app_home') }}"
+                class="inline-flex rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:ring-offset-2 dark:bg-sky-700 dark:hover:bg-sky-800 dark:focus:ring-sky-400 dark:focus:ring-offset-slate-950"
+            >
+                {{ 'two_factor.setup.backup_continue'|trans }}
+            </a>
+        </div>
+    </div>
+{% endblock %}

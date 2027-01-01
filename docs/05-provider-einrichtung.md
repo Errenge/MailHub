@@ -1,8 +1,8 @@
 # Provider-Einrichtung für echte Konten
 
-Diese Anleitung beschreibt, wie Betreiber echte Postfächer mit MailHub verbindet.
+Diese Anleitung beschreibt, wie der Betreiber echte Postfächer mit MailHub verbindet.
 Zugangsdaten und OAuth-Client-Secrets gehören ausschließlich in `.env.local`
-(lokal) bzw. die Server-Umgebung auf dem Server – nie ins Repository.
+(lokal) bzw. die Server-Umgebungsvariablen – nie ins Repository.
 Hintergrund zu Presets/Eigenheiten: `docs/adr/0010-provider-presets-eigenheiten.md`.
 
 ## Überblick
@@ -16,6 +16,32 @@ Hintergrund zu Presets/Eigenheiten: `docs/adr/0010-provider-presets-eigenheiten.
 
 Der Verbindungstest in der Kontenliste zeigt technische Fehler als deutsche
 Meldungen (keine Server-/Provider-Rohdaten).
+
+## Vor dem Kontotest: MailHub-Anmeldung mit 2FA
+
+Seit Block 20 ist die Zwei-Faktor-Authentifizierung (TOTP) für den MailHub-Login
+Pflicht. Falls noch kein Login möglich ist (z. B. weil nur das Dev-Konto
+`dev@mailhub.local` mit Zufallspasswort existiert), vor dem Test:
+
+1. Passwort für das Konto setzen (im Projektordner):
+   ```bash
+   docker compose exec php php bin/console app:user:reset-password dev@mailhub.local
+   ```
+   (ohne `-T`, damit die Eingabe verdeckt bleibt; mind. 12 Zeichen). Oder –
+   falls noch kein Konto existiert – `app:user:create`.
+2. MailHub öffnen und mit E-Mail + Passwort anmelden. Beim ersten Login führt
+   MailHub direkt in `/2fa/setup`: QR-Code mit einer Authenticator-App scannen
+   (Google/Microsoft Authenticator, Aegis, FreeOTP; TOTP, 6 Stellen, 30 s)
+   oder das Secret manuell eintragen, Code bestätigen und die einmalig
+   angezeigten Backup-Codes sicher speichern. Erst danach sind Postfächer
+   erreichbar.
+3. Der Button „Als Dev-Admin anmelden“ ist standardmäßig deaktiviert
+   (`DEV_QUICK_LOGIN_ENABLED=0` in `.env`); für echte Konten ausgeschaltet
+   lassen. Bei Geräteverlust: `app:user:2fa:reset <email>` (nur Shell-Zugang)
+   und mit einem Backup-Code bzw. neuem Setup anmelden.
+4. Hinweis: `docs/05` beschreibt die Einrichtung der Postfächer; die
+   MailHub-Sicherheitsheader/CSP und Prod-Defaults sind in ADR 0011
+   dokumentiert und greifen vollständig in `APP_ENV=prod` (Block 21).
 
 ## GMX (Passwort/App-Passwort)
 
@@ -159,32 +185,26 @@ SSL/TLS, SMTP `587` mit STARTTLS) passend zum Mailanbieter eintragen. TLS-
 Zertifikatsprüfung ist immer aktiv; selbstsignierte Zertifikate werden
 abgelehnt.
 
-## Zugriff auf MailHub auf dem Server (HTTP/HTTPS-Hinweis)
+## Zugriff auf MailHub (HTTP/HTTPS-Hinweis)
 
-Die Web-Oberfläche läuft im Heimnetz unter `http://192.0.2.10:8081`
-(VPN `http://100.64.0.1:8081`). OAuth-Provider verlangen für
-Redirect-URIs HTTPS; Ausnahmen sind lokale Loopback-Adressen (Google akzeptiert
-`localhost` und `127.0.0.1`, Microsoft Entra im Portal nur `localhost`).
-Deshalb für OAuth-Tests entweder:
+Läuft MailHub auf einem Remote-Server, hängt der Zugriff von der Umgebung ab
+(Heimnetz/VPN/Reverse Proxy). OAuth-Provider verlangen für Redirect-URIs HTTPS;
+Ausnahmen sind lokale Loopback-Adressen (Google akzeptiert `localhost` und
+`127.0.0.1`, Microsoft Entra im Portal nur `localhost`). Deshalb für OAuth-Tests
+entweder:
 
 - MailHub über einen SSH-Tunnel lokal öffnen (dann `http://localhost:8081`
   als Redirect-URI registrieren):
-  ```powershell
-  ssh -i <ssh-key> -L 8081:127.0.0.1:8081 server@192.0.2.10
+  ```bash
+  ssh -L 8081:127.0.0.1:8081 <server>
   ```
   und im Browser <http://localhost:8081> verwenden, oder
-- HTTPS vor MailHub schalten (Deployment/Themen in Block 20/21).
+- HTTPS vor MailHub schalten (Produktions-Deployment, Block 21).
 
 **Wo trage ich die Werte ein?** Die Werte gehören in die **lokale**
-`.env.local` unter `<projekte-ordner>\MailHub\` (gitignored). `lokales Sync-Skript`
-überträgt auch `.env*`-Dateien auf dem Server und überschreibt dabei eine
-dort direkt bearbeitete `.env.local`; die lokale Kopie ist also die
-Source of Truth. Nach dem Eintragen syncen:
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File <lokales Sync-Skript> -Project MailHub
-```
-Danach (bzw. nach manuellen Änderungen auf dem Server) Symfony-Cache leeren
-und Worker/Scheduler neu starten:
+`.env.local` im Projektordner (gitignored). Auf einem Remote-Server müssen die
+Werte in der dortigen Server-Umgebung bzw. `.env.local` gesetzt und danach der
+Symfony-Cache geleert sowie Worker/Scheduler neu gestartet werden:
 ```bash
 docker compose exec -T php php bin/console cache:clear
 docker compose restart worker scheduler

@@ -11,7 +11,7 @@ entstehen.
 - Jetzt nur eine **lokale Dev-Compose-Umgebung**: php (8.4-fpm-alpine), nginx, db
   (postgres:17-alpine), worker (gleiches PHP-Image, Messenger-Consume).
 - Gebundene Ports nur an `127.0.0.1`: Web **8081**, DB **5433** (kollisionsfrei zu
-  anderen lokalen Projekten: 8080/3307).
+  anderen lokalen Projekten: z. B. 8080/3307).
 - **Kein** Produktions-/VPS-Setup in diesem Meilenstein; das kommt mit HTTPS,
   Reverse Proxy, Backups und Deploy in Meilenstein 7.
 - Live-ready durch: Env-Konfiguration (`.env` nur Platzhalter; `.env.local` und

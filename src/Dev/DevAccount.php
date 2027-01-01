@@ -19,4 +19,9 @@ final class DevAccount
     {
         return \in_array($environment, ['dev', 'test'], true);
     }
+
+    public static function isQuickLoginEnabled(string $environment, bool $enabled): bool
+    {
+        return $enabled && self::isAllowedEnvironment($environment);
+    }
 }

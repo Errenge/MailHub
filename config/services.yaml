@@ -23,6 +23,18 @@ services:
         arguments:
             $encryptionKey: '%env(APP_ENCRYPTION_KEY)%'
 
+    App\EventListener\UserTotpSecretLoader:
+        tags:
+            - { name: doctrine.event_listener, event: postLoad, method: postLoad }
+
+    App\EventListener\SecurityHeadersListener:
+        arguments:
+            $environment: '%kernel.environment%'
+
+    App\Twig\CspExtension:
+        tags:
+            - { name: twig.extension }
+
     App\Service\Imap\MailboxFactoryInterface: '@App\Service\Imap\ImapEngineMailboxFactory'
     App\Service\Imap\MailboxClientInterface: '@App\Service\Imap\ImapEngineMailboxClient'
     App\Service\Imap\ImapEngineMailboxClient:

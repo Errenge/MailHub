@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\User;
+use App\Tests\Support\TwoFactorTestUser;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -108,7 +109,7 @@ final class UiShellTest extends WebTestCase
         $container = self::getContainer();
         $container->get(Connection::class)->executeStatement('DELETE FROM app_user');
         $entityManager = $container->get(EntityManagerInterface::class);
-        $user = new User('admin@example.com', 'not-used-in-this-test');
+        $user = TwoFactorTestUser::enable(new User('admin@example.com', 'not-used-in-this-test'));
         $entityManager->persist($user);
         $entityManager->flush();
         $client->loginUser($user);

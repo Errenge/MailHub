@@ -2,7 +2,7 @@
 
 ## Kontext
 
-Damit Der Betreiber eigene Postfächer zuverlässig verbinden und MailHub testen kann,
+Damit der Betreiber eigene Postfächer zuverlässig verbinden und MailHub testen kann,
 braucht die Kontoanlage sinnvolle Server-/Port-/TLS-Voreinstellungen und klare
 Hinweise zu Anmeldung, App-Passwörtern und Provider-Eigenheiten. Gleichzeitig
 sollen keine Zugangsdaten oder Provider-Details in Fehlermeldungen gelangen.
@@ -107,9 +107,9 @@ Recherchestand: 2026-12-30 (Quellen unten).
 - **Redirect-URIs:** Google akzeptiert lokale Redirect-URIs mit `localhost`
   und `127.0.0.1`; Microsoft Entra akzeptiert im Portal für HTTP nur
   `http://localhost` (127.0.0.1 nur per App-Manifest). Für echte OAuth-Tests
-  auf dem Server daher MailHub über SSH-Tunnel unter `http://localhost:8081`
-  öffnen (siehe `docs/05-provider-einrichtung.md`); öffentlich/HTTPS folgt in
-  Meilenstein 7.
+  auf einem Remote-Server daher MailHub über SSH-Tunnel unter
+  `http://localhost:8081` öffnen (siehe `docs/05-provider-einrichtung.md`);
+  öffentlich/HTTPS folgt in Meilenstein 7.
 - **Sync allgemein:** Polling über den Scheduler, keine IDLE-Verbindungen;
   Anhänge/Bodies werden lazy geladen (ADR 0007, Block 11).
 

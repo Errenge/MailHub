@@ -15,5 +15,7 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # One-time code reuse protection shared between PHP-FPM workers.
+            cache.two_factor_code_reuse:
+                adapter: cache.app

@@ -1,0 +1,15 @@
+scheb_two_factor:
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    backup_codes:
+        enabled: true
+    totp:
+        enabled: true
+        issuer: MailHub
+        leeway: 5
+        template: security/2fa_form.html.twig
+    # Reject recently used TOTP codes during login (covers the 30 s period plus
+    # the configured leeway). The pool is shared across FPM workers.
+    code_reuse_cache: cache.two_factor_code_reuse
+    code_reuse_cache_duration: 60

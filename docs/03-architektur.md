@@ -89,7 +89,8 @@ MailHub/
   + Ciphertext (z. B. als `BYTEA` oder base64). Details:
   `adr/0004-verschluesselung.md`.
 - **Auth MailHub:** Symfony Security (Form-Login, PasswordHasher), Login-Throttling,
-  Rate-Limits, 2FA vor Go-Live (Meilenstein 7). **Single-User-MVP** (ADR 0006): ein
+  Rate-Limits, 2FA-Pflicht seit Block 20 (TOTP + Backup-Codes, Setup-Gate, CLI-Reset;
+  ADR 0011). **Single-User-MVP** (ADR 0006): ein
   Admin-Konto per CLI, keine Registrierung, `access_control` schützt alle App-Routen;
   Voters/Objekt-Rechte erst bei Mehrbenutzer-Betrieb.
 - **Token-Refresh/OAuth:** PKCE + session-gebundenes einmaliges `state`, Codes nur im
@@ -319,6 +320,32 @@ weiter an die echte Session (die `.invalid`-Hosts schlagen fehl), die
 Aktionsmethoden simulieren Erfolg, damit die UI mit den Demo-Daten testbar ist
 (Produktion ist nicht betroffen).
 
+**Umsetzung 2FA & Security-Hardening (Block 20):** Der MailHub-Login ist
+verpflichtend mit TOTP-2FA gesichert (`scheb/2fa-bundle`/`-totp`/`-backup-code`,
+ADR 0011). Nach Passwort-Login ohne eingerichtete 2FA blockiert das
+Setup-Gate alle Maildaten und führt in `/2fa/setup` (lokaler SVG-QR-Code via
+`bacon/bacon-qr-code`, manuelles Secret, Bestätigung, einmalige Backup-Codes).
+Das TOTP-Secret liegt verschlüsselt (`EncryptionService`) in der DB und wird
+per `postLoad`-Listener transient entschlüsselt; Backup-Codes liegen nur als
+Bcrypt-Hashes vor und werden beim Einlösen invalidiert. Das Setup-Gate prüft
+den persistierten 2FA-Zustand (kein Session-Flag), `User::__serialize()` hält
+Klartext-Secret/Backup-Hashes aus dem Session-Token, Backup-Codes werden in
+der Session verschlüsselt gehalten, und `EquatableInterface` deauthentifiziert
+Sitzungen nach einem CLI-Reset. Schutz: CSRF,
+Setup-Rate-Limit, Login-Throttling für 2FA, TOTP-Leeway 5 s, 60-s-Code-Reuse-
+Cache (`cache.two_factor_code_reuse`, auch für den Setup-Bestätigungscode),
+5-Minuten-Zeitlimit; Recovery per
+`app:user:2fa:reset <email>` (ohne Secret-Ausgabe). Der Dev-Schnellzugang ist
+standardmäßig aus (`DEV_QUICK_LOGIN_ENABLED=0`, in Tests `1`) und lehnt Konten
+mit 2FA ab. `SecurityHeadersListener` setzt CSP mit Per-Request-Nonce (Inline-
+Theme-Script und Importmap), `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`, `Permissions-Policy`, COOP/CORP; in `prod` zusätzlich
+HTTP→HTTPS-Redirect (308) und HSTS nur über HTTPS. `when@prod` aktiviert
+`Secure`-Cookies, persistente Datei-Sessions unter `var/share/sessions`,
+`trusted_hosts` (`TRUSTED_HOSTS`, Fail-safe lokale Hosts) und
+`trusted_proxies` (`TRUSTED_PROXIES`). Prod-Fehler bleiben durch
+`APP_DEBUG=0` detailarm; Logging enthält keine Secrets.
+
 **Umsetzung Mail-Aktionen (Block 13):** `MailActionService` führt explizite
 Aktionen für eine einzelne Nachricht aus und hält den lokalen Cache danach
 transaktional aktuell. Lesen/Ungelesen/Markiert ändern `\Seen`/`\Flagged` per
@@ -425,3 +452,4 @@ Web, Worker und Scheduler).
 - `adr/0008-volltextsuche.md`
 - `adr/0009-oauth2-lib-scopes-tenant.md`
 - `adr/0010-provider-presets-eigenheiten.md`
+- `adr/0011-2fa-und-security-hardening.md`

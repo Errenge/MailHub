@@ -21,6 +21,7 @@ use App\Service\Imap\RemoteAttachment;
 use App\Service\Imap\RemoteMessage;
 use App\Tests\Support\FakeMailboxClient;
 use App\Tests\Support\FakeMailboxSession;
+use App\Tests\Support\TwoFactorTestUser;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -276,7 +277,7 @@ final class MessageControllerTest extends WebTestCase
         $client->disableReboot();
         $this->cleanupDatabase();
         $entityManager = $this->entityManager();
-        $user = new User('admin@example.com', 'unused');
+        $user = TwoFactorTestUser::enable(new User('admin@example.com', 'unused'));
         $entityManager->persist($user);
         $entityManager->flush();
         $client->loginUser($user);

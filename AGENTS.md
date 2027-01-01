@@ -6,14 +6,20 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
 
 ## Projekt
 
-- **MailHub** – persönlicher, selbst gehosteter E-Mail-Aggregator für den Betreiber
-  (Web + Handy, mehrere Konten, Senden, Verschieben, Löschen). Single-User-MVP:
-  ein Admin-Konto, keine Registrierung (ADR 0006).
+- **MailHub** – persönlicher, selbst gehosteter E-Mail-Aggregator für den
+  Betreiber (Web + Handy, mehrere Konten, Senden, Verschieben, Löschen).
+  Single-User-MVP: ein Admin-Konto, keine Registrierung (ADR 0006).
 - Stack: **Symfony 7.4 LTS (PHP 8.4), Twig, Symfony UX (Turbo/Stimulus),
   Tailwind CSS, Doctrine ORM + PostgreSQL 17, Symfony Messenger**.
 - Sprachen: Code/Commits Englisch; UI Deutsch (i18n-fähig über
   `translations/*.de.yaml` + Keys, keine fest verdrahteten UI-Texte);
   Projekt-Doku Deutsch.
+- **Öffentliches Repository:** Keine persönlichen Daten, privaten IP-Adressen/
+  Hostnamen, Serverpfade, SSH-Keys, Zugangsdaten oder lokalen Sync-/Server-
+  Skripte in Code, Tests, Doku, Commit-Messages oder Historie. Für Beispiele
+  nur generische Werte (`example.com`, `192.0.2.x`, `<server>`, `user@gmx.de`
+  o. ä.) verwenden; echte Betriebsdetails bleiben in lokaler, nicht
+  versionierter Doku.
 
 ## Lies zuerst
 
@@ -144,11 +150,16 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   Provider-Doku/Einrichtungshilfe (`docs/05-provider-einrichtung.md`, ADR 0010),
   klare Fehlermeldungen, Outlook nur OAuth2 (CLI abgelehnt), Tests; im Rahmen
   des Auftrags „bis zum testbaren Stand“ in `main`. **Kontotest-Bereitschaft
-  erreicht** – Nächster Schritt: echte Konten durch den Betreiber verbinden/testen;
-  danach Block 20 (2FA + Security-Header/Prod-Härtung).
+  erreicht** – Nächster Schritt: echte Konten durch den Betreiber verbinden/
+  testen; danach Block 20 (2FA + Security-Header/Prod-Härtung).
+- **Block 20 (2027-01-01):** 2FA-Pflicht (TOTP, lokaler QR-Code, Backup-Codes,
+  Setup-Gate, CLI-Reset), CSP/Security-Header, Prod-Defaults (Secure-Cookies,
+  persistente Sessions, `TRUSTED_HOSTS`/`TRUSTED_PROXIES`, HTTPS-Redirect/HSTS
+  nur in `prod`), Dev-Schnellzugang standardmäßig aus und ohne 2FA-Bypass
+  (ADR 0011); freigegeben und in `main`.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
-- GitHub-Repo `Errenge/MailHub` wird in Block 21 (Meilenstein 7, vor Deployment)
-  angelegt; bis dahin lokal.
+- GitHub-Repo `Errenge/MailHub` ist öffentlich; Änderungen ab Block 21 über
+  Push/PR und grüner CI (ADR 0005).
 
 ## Befehls-Konvention (ab Block 1)
 
@@ -159,13 +170,17 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
 - Prod-Secrets nur als Server-Umgebungsvariablen; `.env.docker.example` ist die Vorlage (`.env.local`/`.env.docker` gitignored).
 
 
-## Server-Laufzeitumgebung (seit 2026-12-28)
+## Laufzeitumgebung (allgemein)
 
-- Laufzeit (Docker: `php`, `nginx`, `db`, `worker`, `scheduler`) läuft auf dem Server, nicht mehr auf dem Haupt-PC. Lokaler Ordner `<projekte-ordner>\MailHub` (alter Pfad `C:\Users\<user>\Desktop\Projekte` ist Junction auf `<projekte-ordner>`) bleibt Arbeits-/Quellkopie der Agents; auf dem Server liegt eine synchronisierte Laufzeitkopie unter `/srv/mailhub` (inkl. `.git`-Arbeitsstand und `.env*`; DB nur auf dem Server, noch keine Konten eingerichtet).
-- Web im Heimnetz: <http://192.0.2.10:8081> (leitet auf `/login`); von außen per VPN-SSH-Tunnel. SSH-Zugang, Sync und Server-Befehle: globale Doku `lokale Server-Doku`.
-- Codeänderungen vor dem Ausführen/Testen auf dem Server syncen:
-  `powershell -NoProfile -ExecutionPolicy Bypass -File <lokales Sync-Skript> -Project MailHub`
-  (überträgt Code ohne `vendor/`, `var/`, `.phpunit.cache/`, `assets/vendor/`; führt `composer install`, Migrationen und `tailwind:build` aus; gelöschte Dateien werden auf dem Server nicht automatisch entfernt).
-- Checks/Tests auf dem Server: im Server-Projektordner `docker compose exec -T php composer check`; Test-DB `mailhub_test` wird vom Init-Skript angelegt.
-- Demo-Daten für die Browser-Prüfung (nur `dev`/`test`): `docker compose exec -T php php bin/console app:demo:seed` auf dem Server ausführen (idempotent, ersetzt nur `@mailhub.test`-Konten; Details in README).
-- Keine Commits/Pushes/Branchwechsel ohne Freigabe des Users (unverändert).
+- Die Laufzeit (Docker: `php`, `nginx`, `db`, `worker`, `scheduler`) kann lokal
+  oder auf einem separaten Server laufen. Konkrete Hostnamen, IP-Adressen,
+  SSH-Zugänge, Schlüsselpfade, Serverordner und lokale Sync-Skripte gehören
+  nicht ins Repository, sondern in eine lokale, nicht versionierte Doku.
+- Vor Tests/Deploys auf einem Remote-Server: Code synchronisieren (ohne
+  `vendor/`, `var/`, `.phpunit.cache/`, `assets/vendor/`), `composer install`,
+  Migrationen und `tailwind:build` ausführen; Checks/Tests im Container mit
+  `docker compose exec -T php composer check`.
+- Demo-Daten für die Browser-Prüfung (nur `dev`/`test`, idempotent, ersetzt nur
+  `@mailhub.test`-Konten): `docker compose exec -T php php bin/console
+  app:demo:seed` (Details in README).
+- Keine Commits/Pushes/Branchwechsel ohne Freigabe des Users.

@@ -4,8 +4,9 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light dark">
+        <meta name="csp-nonce" content="{{ csp_nonce() }}">
         <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
-        <script>
+        <script nonce="{{ csp_nonce() }}">
             (() => {
                 try {
                     const stored = localStorage.getItem('mailhub.theme');
@@ -24,7 +25,7 @@
             <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         {% endblock %}
         {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            {% block importmap %}{{ importmap('app', {'nonce': csp_nonce()}) }}{% endblock %}
         {% endblock %}
     </head>
     <body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">

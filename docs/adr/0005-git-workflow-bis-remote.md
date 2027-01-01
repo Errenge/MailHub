@@ -3,8 +3,8 @@
 ## Kontext
 
 Das GitHub-Repo `Errenge/MailHub` wird zu Beginn von Block 21 (Meilenstein 7, vor dem
-Deployment) angelegt; bis dahin wird lokal entwickelt. Die Regeln aus früheren Projekten
-sehen Branch + PR + Merge vor, was ohne Remote nicht vollständig möglich ist.
+Deployment) angelegt; bis dahin wird lokal entwickelt. Die Regeln aus früheren
+Projekten sehen Branch + PR + Merge vor, was ohne Remote nicht vollständig möglich ist.
 
 ## Entscheidung
 

@@ -14,6 +14,7 @@ use App\Repository\AccountRepository;
 use App\Service\Crypto\EncryptionService;
 use App\Service\OAuth\OAuthClientFactory;
 use App\Tests\Support\RecordingHttpClient;
+use App\Tests\Support\TwoFactorTestUser;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -363,7 +364,7 @@ final class OAuthControllerTest extends WebTestCase
         $client->disableReboot();
         $this->cleanupDatabase();
         $entityManager = $this->entityManager();
-        $user = new User('admin@example.com', 'unused');
+        $user = TwoFactorTestUser::enable(new User('admin@example.com', 'unused'));
         $entityManager->persist($user);
         $entityManager->flush();
         $client->loginUser($user);

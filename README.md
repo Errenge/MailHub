@@ -26,7 +26,7 @@ Persönlicher, selbst gehosteter E-Mail-Aggregator: mehrere Postfächer an einem
 - IMAP: `directorytree/imapengine` (pure PHP, MIT, ADR 0007); SMTP: Symfony Mailer
 - OAuth2 für Gmail/Outlook (Google-/Azure-App), App-Passwörter für GMX/eigene Domain
 - Lokal Docker (PHP-FPM, nginx, PostgreSQL, Worker), später kleiner VPS
-- GitHub-Repo: `Errenge/MailHub` (privat, wird in Block 21 vor dem Deployment angelegt; bis dahin lokal)
+- GitHub-Repo: `Errenge/MailHub` (öffentlich; CI aktiv)
 
 ## Architektur (grob)
 
@@ -98,7 +98,7 @@ Client-ID, Secret und Redirect-URI in `.env.local` bzw. der Server-Umgebung
 registriert sein). „Erneut verbinden“ erneuert die Zustimmung, „Trennen“ löscht
 die gespeicherten Token; lokale E-Mails bleiben erhalten. Schritt-für-Schritt-
 Anleitung für Google Cloud, Microsoft Entra ID, GMX-App-Passwörter und den
-SSH-Tunnel für OAuth-Tests auf dem Server: `docs/05-provider-einrichtung.md`.
+SSH-Tunnel für OAuth-Tests auf einem Remote-Server: `docs/05-provider-einrichtung.md`.
 
 Alternativ per Kommandozeile im Container:
 
@@ -132,6 +132,12 @@ Alternativ per Kommandozeile im Container:
 - Einzelbefehle: `composer cs`, `composer cs:fix`, `composer stan`, `composer test`.
 - Der CI-Workflow (`.github/workflows/ci.yml`) führt diese Prüfungen plus Tailwind-Build und `composer audit` bei jedem Push/PR aus – aktiv, sobald das GitHub-Repo existiert (Block 21).
 
+## Sicherheit & Produktion
+
+- **2FA-Pflicht:** Jeder Login ohne eingerichtete 2FA führt in `/2fa/setup` (TOTP-QR-Code lokal erzeugt, Backup-Codes einmalig); bis dahin sind Maildaten gesperrt. TOTP-Secret verschlüsselt, Backup-Codes nur gehasht; Details in ADR 0011.
+- **Security-Header:** CSP mit Nonce (streng, ohne `unsafe-inline`/`unsafe-eval`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP. In `APP_ENV=prod` zusätzlich HTTP→HTTPS-Redirect (308) und HSTS nur über HTTPS.
+- **Prod-Konfiguration:** `Secure`-Session-Cookies, persistente Datei-Sessions unter `var/share/sessions`, `APP_DEBUG=0` (keine Stacktraces), Logs ohne Secrets. `TRUSTED_HOSTS` (Standard nur `localhost`/`127.0.0.1`/`[::1]`, für Produktion mit der echten Domain als kommagetrennte Regex-Liste überschreiben) und `TRUSTED_PROXIES` (Proxy-IPs/CIDRs, leer = kein Proxy) kommen aus der Server-Umgebung. **Achtung:** Hinter einem TLS-terminierenden Reverse Proxy muss `TRUSTED_PROXIES` die Proxy-IP enthalten, sonst entsteht durch den HTTP→HTTPS-Redirect eine Schleife; fehlt die echte Domain in `TRUSTED_HOSTS`, antwortet der Trusted-Hosts-Schutz mit 400. TLS/Reverse-Proxy-Werte und Deployment folgen in Block 21.
+
 ## Stolpersteine
 
 - **OAuth**: Google-App im Testing-Modus → Refresh-Token läuft nach 7 Tagen ab; für privat ggf. App-Passwort. Microsoft: Basic Auth abgeschaltet, OAuth2 nötig.
@@ -161,22 +167,25 @@ Alternativ per Kommandozeile im Container:
 - Block 16 abgeschlossen: Verfassen-/Antworten-/Weiterleiten-UI inkl. Anhang-Upload/Entfernen, Validierung, CSRF, Demo-SMTP-Simulation und angepassten Upload-Limits.
 - Block 17 abgeschlossen: OAuth2-Kern für Google/Microsoft (Provider-Konfiguration, PKCE/State-Flow, verschlüsselte Tokens, Cross-Process-Refresh-Lock, Backoff, `invalid_grant`-Behandlung, ADR 0009).
 - Block 18 abgeschlossen: OAuth2-UI (Anmeldeart, Verbinden/Reconnect/Trennen, Callback mit State/CSRF/Rate-Limit) und XOAUTH2 für IMAP/SMTP.
-- Block 19 abgeschlossen: Provider-Presets (GMX, Gmail, Outlook, eigene Domain), App-Passwort-/Anmeldehinweise, Einrichtungshilfe (`docs/05-provider-einrichtung.md`), klare Fehlermeldungen und ADR 0010. **Bereit für den Kontotest mit echten Konten.**
-- Nächster Schritt: echte Konten auf dem Server verbinden und testen; danach Block 20 (2FA + Security-Header/Prod-Härtung).
+- Block 19 abgeschlossen: Provider-Presets (GMX, Gmail, Outlook, eigene Domain), App-Passwort-/Anmeldehinweise, Einrichtungshilfe (`docs/05-provider-einrichtung.md`), klare Fehlermeldungen und ADR 0010.
+- Block 20 umgesetzt (zur Prüfung): 2FA-Pflicht (TOTP, lokaler QR-Code, Backup-Codes, Setup-Gate, CLI-Reset `app:user:2fa:reset`), CSP/Nonce + Security-Header, Prod-Härtung (`Secure`-Cookies, persistente Sessions, `TRUSTED_HOSTS`/`TRUSTED_PROXIES`, HTTPS-Redirect/HSTS nur in `prod`), Dev-Schnellzugang standardmäßig aus und ohne 2FA-Bypass (ADR 0011).
+- Nächster Schritt: 2FA für das Admin-Konto einrichten (siehe `docs/05-provider-einrichtung.md`) und echte Konten auf dem Server verbinden/testen; danach Block 21 (Deployment/Backup).
 
 ## Anmeldung
 
 - Admin-Konto einmalig anlegen: `docker compose exec php php bin/console app:user:create` (ohne `-T`, damit die Passworteingabe wirklich verdeckt bleibt; E-Mail + Passwort, mind. 12 Zeichen; nur ein Admin-Konto, keine Registrierung).
 - Passwort lokal zurücksetzen (falls vergessen): `docker compose exec php php bin/console app:user:reset-password <email>` (neues Passwort verdeckt eingeben).
 - Danach ist die App unter <http://127.0.0.1:8081> nur nach Login unter `/login` erreichbar; `/health` und Assets bleiben öffentlich. Abmelden per POST-Formular mit CSRF-Token.
-- Login-Throttling: nach 5 Fehlversuchen innerhalb einer Minute wird der Login kurzzeitig gesperrt.
-- **Nur lokale Entwicklung (`APP_ENV=dev`/`test`):** Auf der Login-Seite gibt es einen Button „Als Dev-Admin anmelden“. Er legt bei Bedarf das lokale Konto `dev@mailhub.local` an und meldet direkt an; in Prod ist der Button ausgeblendet und die Route `/dev/quick-login` liefert 404.
+- **2FA ist Pflicht:** Beim ersten Login ohne eingerichtete 2FA führt MailHub in `/2fa/setup` (QR-Code/Secret für eine Authenticator-App, Bestätigungscode, danach einmalig 10 Backup-Codes). Ohne abgeschlossene Einrichtung bleiben alle Mailseiten gesperrt. Backup-Codes sind Einmal-Codes (nur gehasht gespeichert); 2FA-Seite und Setup nutzen CSRF, Rate-Limits, 5-Minuten-Zeitlimit und Schutz gegen wiederverwendete TOTP-Codes.
+- 2FA zurücksetzen (Gerät verloren, nur Shell-Zugang): `docker compose exec -T php php bin/console app:user:2fa:reset <email>`; der nächste Login führt wieder in den Setup. Alternativ mit einem Backup-Code anmelden.
+- Login-Throttling: nach 5 Fehlversuchen innerhalb einer Minute wird der Login (auch die 2FA-Prüfung) kurzzeitig gesperrt; die Setup-Bestätigung hat ein eigenes Limit (5/Minute).
+- **Nur lokale Entwicklung (`APP_ENV=dev`/`test`):** Der Button „Als Dev-Admin anmelden“ ist über `DEV_QUICK_LOGIN_ENABLED` gesteuert und standardmäßig **aus** (`0`; Tests setzen `1` in `.env.test`). Für Demo-Zwecke lässt er sich in `.env.local` aktivieren; er ist in Prod immer 404, führt Konten ohne 2FA in den Pflicht-Setup und lehnt Konten mit aktivierter 2FA ab (kein 2FA-Bypass). Für echte Konten ausgeschaltet lassen.
 
 ## Demo-Daten (nur dev/test)
 
 Für Browser-Tests gibt es `app:demo:seed` (nur `APP_ENV=dev`/`test`, in Prod abgelehnt):
 
 - `docker compose exec -T php php bin/console app:demo:seed` legt bzw. ersetzt die Demo-Konten `demo.gmx@mailhub.test`, `demo.firma@mailhub.test` und `demo.fehler@mailhub.test` mit Ordnern, 11 Nachrichten (gelesen/ungelesen, mit/ohne Anhang), gecachten Bodies und zwei Demo-Anhängen an. Echte Konten bleiben unberührt; die Demo-Konten nutzen `.invalid`-Hosts und Dummy-Zugangsdaten, damit keine echten Mailserver kontaktiert werden.
-- Danach auf `/login` den Button „Als Dev-Admin anmelden“ nutzen; Startseite `/` zeigt die Unified Inbox, `/accounts` die Kontenverwaltung.
+- Danach auf `/login` anmelden. Für den Dev-Schnellzugang in `.env.local` `DEV_QUICK_LOGIN_ENABLED=1` setzen (Standard `0`, nur `dev`/`test`; in Prod immer aus); dabei wird beim ersten Login die 2FA-Einrichtung verlangt. Alternativ Admin-Passwort per `app:user:reset-password` setzen und normal mit 2FA anmelden. Startseite `/` zeigt die Unified Inbox, `/accounts` die Kontenverwaltung.
 - Aktionen (Gelesen/Ungelesen, Markiert, Verschieben, Löschen) sind für Demo-Konten in `dev`/`test` lokal testbar: die simulierte Demo-Session aktualisiert den lokalen Cache, ohne einen echten Mailserver zu kontaktieren; der Hintergrund-Sync bleibt für die `.invalid`-Hosts wirkungslos. Markierte Nachrichten erscheinen mit Stern-Marker und lassen sich über „Nur markierte“ filtern; eine Demo-Nachricht ist bereits markiert.
 - Verfassen, Antworten und Weiterleiten (inkl. Anhänge) sind über `/compose`, die Detailansicht bzw. die Hauptnavigation erreichbar; bei Demo-Konten in `dev`/`test` wird der SMTP-Versand simuliert und der lokale Formularzustand nach Erfolg verworfen. Automatisierte Tests nutzen den SMTP-Transport-Mock; für manuelle Tests steht optional der Mailpit-Container aus dem Symfony-Rezept zur Verfügung (STARTTLS benötigt dort eine eigene Zertifikatskonfiguration).

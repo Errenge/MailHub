@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\User;
+use App\Repository\UserRepository;
+use App\Service\Crypto\EncryptionService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use OTPHP\TOTP;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class SecurityControllerTest extends WebTestCase
 {
     private const PASSWORD = 'correct-horse-battery';
+    private const TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
 
     public function testLoginPageIsPublicAndSendsSecurityHeaders(): void
     {
@@ -30,6 +35,21 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseHeaderSame('X-Content-Type-Options', 'nosniff');
         self::assertResponseHeaderSame('X-Frame-Options', 'DENY');
         self::assertResponseHeaderSame('Referrer-Policy', 'strict-origin-when-cross-origin');
+        self::assertResponseHeaderSame('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        self::assertResponseHeaderSame('Cross-Origin-Opener-Policy', 'same-origin');
+
+        $csp = (string) $client->getResponse()->headers->get('Content-Security-Policy');
+        self::assertStringContainsString("default-src 'self'", $csp);
+        self::assertStringContainsString("frame-ancestors 'none'", $csp);
+        self::assertStringContainsString("object-src 'none'", $csp);
+        self::assertMatchesRegularExpression("/script-src 'self' 'nonce-([^']+)'/", $csp);
+        preg_match("/script-src 'self' 'nonce-([^']+)'/", $csp, $matches);
+        $nonce = $matches[1] ?? '';
+        self::assertNotSame('', $nonce);
+        self::assertSame($nonce, $crawler->filter('script[type="importmap"]')->attr('nonce'));
+        self::assertSame($nonce, $crawler->filter('script[nonce]')->first()->attr('nonce'));
+        self::assertSame($nonce, $crawler->filter('meta[name="csp-nonce"]')->attr('content'));
+        self::assertNull($client->getResponse()->headers->get('Strict-Transport-Security'));
 
         $stylesheet = $crawler->filter('link[rel="stylesheet"]')->attr('href');
         self::assertIsString($stylesheet);
@@ -37,7 +57,7 @@ final class SecurityControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testLoginWithValidCredentialsRedirectsToHome(): void
+    public function testFirstLoginRedirectsToMandatoryTwoFactorSetup(): void
     {
         $client = $this->createClientAndCleanDatabase();
         $this->createUser('admin@example.com', self::PASSWORD);
@@ -49,26 +69,33 @@ final class SecurityControllerTest extends WebTestCase
             '_csrf_token' => $csrf,
         ]);
 
-        self::assertResponseRedirects();
-        $client->followRedirect();
+        self::assertResponseRedirects('/2fa/setup');
+        $crawler = $client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Posteingang');
-        self::assertSelectorTextContains('body', 'admin@example.com');
+        self::assertSelectorTextContains('h1', 'Zwei-Faktor-Authentifizierung einrichten');
+        self::assertStringContainsString('admin@example.com', (string) $crawler->filter('body')->text());
+
+        // The setup gate blocks all mail routes until 2FA is configured.
+        $client->request('GET', '/');
+        self::assertResponseRedirects('/2fa/setup');
+        $client->request('GET', '/accounts');
+        self::assertResponseRedirects('/2fa/setup');
 
         $client->request('GET', '/login');
-        self::assertResponseRedirects();
+        self::assertResponseRedirects('/2fa/setup');
     }
 
-    public function testLoginAcceptsMixedCaseEmail(): void
+    public function testLoginWithEnabledTwoFactorAcceptsMixedCaseEmail(): void
     {
         $client = $this->createClientAndCleanDatabase();
-        $this->createUser('admin@example.com', self::PASSWORD);
+        $this->createUser('admin@example.com', self::PASSWORD, twoFactorEnabled: true);
 
         $this->login($client, 'Admin@Example.COM', self::PASSWORD);
 
         $client->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Posteingang');
+        self::assertSelectorTextContains('body', 'admin@example.com');
     }
 
     public function testSessionIdIsRegeneratedOnLogin(): void
@@ -166,7 +193,7 @@ final class SecurityControllerTest extends WebTestCase
     public function testGetLogoutIsRejectedWhileStayingLoggedIn(): void
     {
         $client = $this->createClientAndCleanDatabase();
-        $this->createUser('admin@example.com', self::PASSWORD);
+        $this->createUser('admin@example.com', self::PASSWORD, twoFactorEnabled: true);
         $this->login($client, 'admin@example.com', self::PASSWORD);
 
         $client->request('GET', '/logout');
@@ -180,7 +207,7 @@ final class SecurityControllerTest extends WebTestCase
     public function testLogoutWithPostAndCsrf(): void
     {
         $client = $this->createClientAndCleanDatabase();
-        $this->createUser('admin@example.com', self::PASSWORD);
+        $this->createUser('admin@example.com', self::PASSWORD, twoFactorEnabled: true);
         $this->login($client, 'admin@example.com', self::PASSWORD);
 
         $crawler = $client->request('GET', '/');
@@ -198,7 +225,7 @@ final class SecurityControllerTest extends WebTestCase
     public function testLogoutWithoutCsrfKeepsUserLoggedIn(): void
     {
         $client = $this->createClientAndCleanDatabase();
-        $this->createUser('admin@example.com', self::PASSWORD);
+        $this->createUser('admin@example.com', self::PASSWORD, twoFactorEnabled: true);
         $this->login($client, 'admin@example.com', self::PASSWORD);
 
         $client->request('POST', '/logout');
@@ -244,20 +271,23 @@ final class SecurityControllerTest extends WebTestCase
         $client->request('GET', '/health');
 
         self::assertResponseIsSuccessful();
+        self::assertFalse($client->getResponse()->headers->has('Set-Cookie'));
     }
 
     private function createClientAndCleanDatabase(): KernelBrowser
     {
         $client = self::createClient();
         self::getContainer()->get(Connection::class)->executeStatement('DELETE FROM app_user');
-        $rateLimiterPool = self::getContainer()->get('cache.rate_limiter');
-        self::assertInstanceOf(CacheItemPoolInterface::class, $rateLimiterPool);
-        $rateLimiterPool->clear();
+        foreach (['cache.rate_limiter', 'cache.two_factor_code_reuse'] as $poolId) {
+            $pool = self::getContainer()->get($poolId);
+            self::assertInstanceOf(CacheItemPoolInterface::class, $pool);
+            $pool->clear();
+        }
 
         return $client;
     }
 
-    private function createUser(string $email, string $password, bool $active = true): User
+    private function createUser(string $email, string $password, bool $active = true, bool $twoFactorEnabled = false): User
     {
         $container = self::getContainer();
         $entityManager = $container->get(EntityManagerInterface::class);
@@ -265,6 +295,15 @@ final class SecurityControllerTest extends WebTestCase
         $user = new User($email);
         $user->setPasswordHash($passwordHasher->hashPassword($user, $password));
         $user->setActive($active);
+
+        if ($twoFactorEnabled) {
+            $encryption = $container->get(EncryptionService::class);
+            self::assertInstanceOf(EncryptionService::class, $encryption);
+            $user->setEncryptedTotpSecret($encryption->encrypt(self::TOTP_SECRET));
+            $user->setDecryptedTotpSecret(self::TOTP_SECRET);
+            $user->enableTwoFactor(new \DateTimeImmutable(), [password_hash('BACKUPCODE1', \PASSWORD_BCRYPT, ['cost' => 10])]);
+        }
+
         $entityManager->persist($user);
         $entityManager->flush();
 
@@ -290,7 +329,36 @@ final class SecurityControllerTest extends WebTestCase
             '_csrf_token' => $csrf,
         ]);
         self::assertResponseRedirects();
-        $client->followRedirect();
+        $location = (string) $client->getResponse()->headers->get('Location');
+        self::assertStringNotContainsString('/2fa/setup', $location);
+        $crawler = $client->followRedirect();
+
+        if (str_contains($location, '/2fa')) {
+            $users = self::getContainer()->get(UserRepository::class);
+            self::assertInstanceOf(UserRepository::class, $users);
+            $user = $users->findOneByEmail($email);
+            self::assertNotNull($user);
+            $secret = $user->getDecryptedTotpSecret();
+            self::assertNotNull($secret);
+            $authCsrf = $crawler->filter('form[action="/2fa_check"] input[name="_csrf_token"]')->attr('value');
+            self::assertIsString($authCsrf);
+
+            $client->request('POST', '/2fa_check', [
+                '_auth_code' => $this->totpCode($secret),
+                '_csrf_token' => $authCsrf,
+            ]);
+            self::assertResponseRedirects();
+            $client->followRedirect();
+        }
+    }
+
+    private function totpCode(string $secret): string
+    {
+        if ('' === $secret) {
+            throw new \InvalidArgumentException('TOTP secret must not be empty.');
+        }
+
+        return TOTP::create($secret, 30, 'sha1', 6, clock: new NativeClock())->now();
     }
 
     private function assertGuestIsRedirected(KernelBrowser $client): void

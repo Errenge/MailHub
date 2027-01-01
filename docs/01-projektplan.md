@@ -1,7 +1,7 @@
 # 01 – Projektplan
 
 Persönlicher, selbst gehosteter E-Mail-Aggregator: mehrere Postfächer an einem Ort –
-im Web und auf dem Handy. Projektinhaber: Betreiber.
+im Web und auf dem Handy. Projektinhaber: der Betreiber.
 
 ## Ziel
 

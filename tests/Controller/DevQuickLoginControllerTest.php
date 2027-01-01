@@ -6,7 +6,9 @@ namespace App\Tests\Controller;
 
 use App\Controller\DevQuickLoginController;
 use App\Dev\DevAccount;
+use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\Crypto\EncryptionService;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -30,10 +32,10 @@ final class DevQuickLoginControllerTest extends WebTestCase
 
         $client->submitForm('Als Dev-Admin anmelden');
 
-        self::assertResponseRedirects();
+        self::assertResponseRedirects('/2fa/setup');
         $crawler = $client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Posteingang');
+        self::assertSelectorTextContains('h1', 'Zwei-Faktor-Authentifizierung einrichten');
         self::assertStringContainsString('Du bist als Dev-Admin angemeldet.', (string) $crawler->filter('[role="status"]')->text());
 
         $userRepository = self::getContainer()->get(UserRepository::class);
@@ -76,12 +78,63 @@ final class DevQuickLoginControllerTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(UserRepository::class)->findAll());
     }
 
+    public function testQuickLoginDoesNotBypassTwoFactorAuthentication(): void
+    {
+        $client = $this->createClientAndCleanDatabase();
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $passwordHasher = $container->get(UserPasswordHasherInterface::class);
+        $encryption = $container->get(EncryptionService::class);
+        self::assertInstanceOf(UserPasswordHasherInterface::class, $passwordHasher);
+        self::assertInstanceOf(EncryptionService::class, $encryption);
+
+        $user = new User(DevAccount::EMAIL);
+        $user->setPasswordHash($passwordHasher->hashPassword($user, 'dev-password-not-for-login'));
+        $user->setEncryptedTotpSecret($encryption->encrypt('JBSWY3DPEHPK3PXP'));
+        $user->setDecryptedTotpSecret('JBSWY3DPEHPK3PXP');
+        $user->enableTwoFactor(new \DateTimeImmutable(), [password_hash('BACKUPCODE1', \PASSWORD_BCRYPT, ['cost' => 4])]);
+        $entityManager->persist($user);
+        $entityManager->flush();
+
+        $crawler = $client->request('GET', '/login');
+        $token = $crawler->filter('form[action="/dev/quick-login"] input[name="_token"]')->attr('value');
+        self::assertIsString($token);
+
+        $client->request('POST', '/dev/quick-login', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(403);
+
+        $client->request('GET', '/');
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
+    }
+
     public function testQuickLoginIsHiddenInProdEnvironment(): void
     {
         self::assertFalse(DevAccount::isAllowedEnvironment('prod'));
         self::assertFalse(DevAccount::isAllowedEnvironment('staging'));
         self::assertTrue(DevAccount::isAllowedEnvironment('dev'));
         self::assertTrue(DevAccount::isAllowedEnvironment('test'));
+        self::assertFalse(DevAccount::isQuickLoginEnabled('dev', false));
+        self::assertFalse(DevAccount::isQuickLoginEnabled('prod', true));
+        self::assertTrue(DevAccount::isQuickLoginEnabled('dev', true));
+    }
+
+    public function testQuickLoginRouteIsNotFoundWhenDisabledInDev(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $controller = new DevQuickLoginController(
+            $container->get(Security::class),
+            $container->get(UserRepository::class),
+            $container->get(EntityManagerInterface::class),
+            $container->get(UserPasswordHasherInterface::class),
+            $container->get(TranslatorInterface::class),
+            'dev',
+            false,
+        );
+
+        $this->expectException(NotFoundHttpException::class);
+        $controller->login(Request::create('/dev/quick-login', 'POST'));
     }
 
     public function testQuickLoginRouteIsNotFoundOutsideDevAndTest(): void
@@ -111,7 +164,7 @@ final class DevQuickLoginControllerTest extends WebTestCase
 
     private function logoutToken(KernelBrowser $client): string
     {
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/2fa/setup');
         $token = $crawler->filter('form[action="/logout"] input[name="_csrf_token"]')->attr('value');
         self::assertIsString($token);
 

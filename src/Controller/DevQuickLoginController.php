@@ -31,13 +31,15 @@ final class DevQuickLoginController extends AbstractController
         private readonly TranslatorInterface $translator,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
+        #[Autowire('%env(bool:DEV_QUICK_LOGIN_ENABLED)%')]
+        private readonly bool $quickLoginEnabled = false,
     ) {
     }
 
     #[Route('/dev/quick-login', name: 'app_dev_quick_login', methods: ['POST'])]
     public function login(Request $request): Response
     {
-        if (!DevAccount::isAllowedEnvironment($this->environment)) {
+        if (!DevAccount::isQuickLoginEnabled($this->environment, $this->quickLoginEnabled)) {
             throw $this->createNotFoundException();
         }
 
@@ -46,6 +48,10 @@ final class DevQuickLoginController extends AbstractController
         }
 
         $user = $this->users->findOneByEmail(DevAccount::EMAIL);
+
+        if (null !== $user && $user->isTwoFactorEnabled()) {
+            throw new AccessDeniedHttpException('Quick login does not bypass two-factor authentication.');
+        }
 
         if (null === $user) {
             $user = new User(DevAccount::EMAIL);
@@ -56,6 +62,10 @@ final class DevQuickLoginController extends AbstractController
 
         $this->security->login($user, 'form_login', 'main');
         $this->addFlash('success', $this->translator->trans('dev.quick_login.success'));
+
+        if (!$user->isTwoFactorEnabled()) {
+            return $this->redirectToRoute('app_two_factor_setup');
+        }
 
         return $this->redirectToRoute('app_home');
     }

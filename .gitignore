@@ -47,3 +47,7 @@ desktop.ini
 # Local overrides
 /docker-compose.override.yml
 /compose.override.yml
+
+# Local/private operational notes (never commit server/IP/access details)
+/local-notes/
+/SERVER*.md

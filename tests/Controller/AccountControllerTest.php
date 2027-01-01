@@ -23,6 +23,7 @@ use App\Service\Imap\MailboxSessionInterface;
 use App\Service\Imap\RemoteFolder;
 use App\Service\OAuth\OAuthProviderConfigProvider;
 use App\Tests\Support\FakeMailboxClient;
+use App\Tests\Support\TwoFactorTestUser;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -889,7 +890,7 @@ final class AccountControllerTest extends WebTestCase
         $client->disableReboot();
         $this->cleanupDatabase();
         $entityManager = $this->entityManager();
-        $user = new User('admin@example.com', 'unused');
+        $user = TwoFactorTestUser::enable(new User('admin@example.com', 'unused'));
         $entityManager->persist($user);
         $entityManager->flush();
         $client->loginUser($user);

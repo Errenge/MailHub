@@ -383,3 +383,27 @@ account:
         OAUTH_SCOPE_MISSING: Nicht alle erforderlichen Berechtigungen wurden erteilt. Bitte verbinde das Konto erneut und stimme allen Zugriffen zu.
         OAUTH_FLOW_FAILED: Der OAuth2-Ablauf ist fehlgeschlagen. Bitte versuche es erneut.
         OAUTH_TOKEN_FAILED: Die OAuth2-Anmeldung ist fehlgeschlagen. Bitte verbinde das Konto erneut.
+two_factor:
+    title: Zwei-Faktor-Anmeldung
+    intro: Gib den Code aus deiner Authenticator-App oder einen Backup-Code ein.
+    code_label: Bestätigungscode oder Backup-Code
+    code_help: 6-stelliger Code aus der App; Backup-Codes kannst du mit oder ohne Bindestrich eingeben.
+    submit: Anmelden
+    cancel: Abmelden
+    invalid_code: Der Bestätigungscode ist ungültig. Bitte versuche es erneut.
+    setup:
+        title: Zwei-Faktor-Authentifizierung einrichten
+        intro: Die Zwei-Faktor-Authentifizierung ist für MailHub verpflichtend. Richte sie einmalig mit deiner Authenticator-App ein, bevor du auf deine E-Mails zugreifst.
+        scan_title: 1. Mit der Authenticator-App scannen
+        qr_alt: QR-Code für die Authenticator-App
+        manual_label: Falls der Scan nicht klappt, trage dieses Secret manuell ein:
+        app_hint: Unterstützte Apps sind z. B. Google Authenticator, Microsoft Authenticator, Aegis oder FreeOTP (TOTP, 6 Stellen, 30 Sekunden).
+        confirm_title: 2. Einrichtung bestätigen
+        code_label: Code aus der App
+        code_help: Gib den aktuell angezeigten 6-stelligen Code ein, um die Einrichtung abzuschließen.
+        submit: Einrichtung abschließen
+        rate_limited: Zu viele Versuche. Bitte versuche es in einer Minute erneut.
+        backup_title: Backup-Codes speichern
+        backup_intro: Bewahre diese Einmal-Codes sicher und getrennt von deinem Gerät auf. Jeder Code funktioniert nur einmal, falls du dein Gerät verlierst.
+        backup_warning: Diese Codes werden nur jetzt einmal angezeigt und können danach nicht erneut abgerufen werden.
+        backup_continue: Weiter zum Posteingang

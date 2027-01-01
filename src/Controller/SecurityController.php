@@ -16,12 +16,18 @@ final class SecurityController extends AbstractController
     public function __construct(
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
+        #[Autowire('%env(bool:DEV_QUICK_LOGIN_ENABLED)%')]
+        private readonly bool $quickLoginEnabled = false,
     ) {
     }
 
     #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
+        if ($this->isGranted('IS_AUTHENTICATED_2FA_IN_PROGRESS')) {
+            return $this->redirectToRoute('2fa_login');
+        }
+
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('app_home');
         }
@@ -29,7 +35,7 @@ final class SecurityController extends AbstractController
         return $this->render('security/login.html.twig', [
             'last_username' => $authenticationUtils->getLastUsername(),
             'error' => $authenticationUtils->getLastAuthenticationError(),
-            'quick_login_enabled' => DevAccount::isAllowedEnvironment($this->environment),
+            'quick_login_enabled' => DevAccount::isQuickLoginEnabled($this->environment, $this->quickLoginEnabled),
             'environment' => $this->environment,
         ]);
     }

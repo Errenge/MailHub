@@ -176,17 +176,16 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   Branch umgesetzt, reviewt und zur Freigabe vorgelegt; Block 10 folgt danach.
 
 
-## 2026-12-28 - Laufzeitumgebung auf dem Server umgezogen
+## 2026-12-28 - Laufzeitumgebung auf separaten Server umgezogen
 
-- **Entscheidung:** Die Docker-Laufzeit (`php`, `nginx`, `db`, `worker`, `scheduler`) läuft ab sofort auf dem neuen Server Server (Ubuntu Server 24.04.5 LTS, Docker, VPN, LAN `192.0.2.10`) statt auf dem Windows-Haupt-PC. Der lokale Ordner `<projektordner>` bleibt Arbeits-/Quellkopie; die Server-Kopie unter `/srv/mailhub` wird per `<lokales Sync-Skript> -Project MailHub` synchronisiert. DB-Daten liegen nur noch auf dem Server (Dump vom lokalen Docker übernommen, noch keine Konten); Docker Desktop auf dem Haupt-PC wurde entfernt.
-- **Kontext/Grund:** Der Mini-PC wurde als Server für Docker + VPN eingerichtet; die Projekte sollen dort laufen und Platz auf dem vollen C:-Laufwerk des Haupt-PCs sparen.
-- **Alternativen:** Weiter lokal auf dem Haupt-PC entwickeln und betreiben (verworfen: C: voll, Server soll genutzt werden); Projekte direkt auf dem Server bearbeiten (verworfen: Agents arbeiten auf dem Haupt-PC an lokalen Ordnern).
-- **Konsequenzen:** Web im Heimnetz unter <http://192.0.2.10:8081> (Override-Bindings, DB nur lokal); Codeänderungen vor Server-Tests syncen; globale Server-Doku `lokale Server-Doku`. Commits/Pushes weiter nur nach Freigabe.
+- **Entscheidung:** Die Docker-Laufzeit (`php`, `nginx`, `db`, `worker`, `scheduler`) läuft ab sofort auf einem separaten Linux-Server (Docker, VPN) statt auf dem Windows-Haupt-PC. Die lokale Arbeits-/Quellkopie bleibt auf dem Haupt-PC; die Server-Kopie wird per lokalem Sync-Skript aktualisiert. DB-Daten liegen nur noch auf dem Server; Docker Desktop auf dem Haupt-PC wurde entfernt.
+- **Kontext/Grund:** Ein Mini-PC wurde als Server für Docker und VPN eingerichtet; die Projekte sollen dort laufen und Platz auf dem Haupt-PC sparen.
+- **Alternativen:** Weiter lokal auf dem Haupt-PC entwickeln und betreiben (verworfen: Speicherplatz, Server soll genutzt werden); Projekte direkt auf dem Server bearbeiten (verworfen: Agents arbeiten lokal).
+- **Konsequenzen:** Web im Heimnetz/VPN erreichbar (Bindings nur lokal); Codeänderungen vor Server-Tests synchronisieren. Konkrete Hostnamen, IP-Adressen, Pfade und Zugänge stehen nur in lokaler, nicht versionierter Server-Doku. Commits/Pushes weiter nur nach Freigabe.
 
+## 2026-12-28 - Nachtrag: Lokale Ordner und VPN-Client
 
-## 2026-12-28 - Nachtrag: Lokale Ordner auf D:, VPN auf dem Haupt-PC
-
-- **Nachtrag (spätere Ergänzung):** Die lokalen Arbeitskopien liegen jetzt unter `<projekte-ordner>\<Projekt>` (verschoben von `C:\Users\<user>\Desktop\Projekte`; der alte Pfad ist eine Verzeichnis-Junction auf `<projekte-ordner>`). Der Haupt-PC hat VPN installiert (`<vpn-client>`, Gerät `client-pc`, `100.64.0.2`); die Web-App ist zusätzlich unter <http://100.64.0.1:8081> erreichbar. `lokales Sync-Skript` nutzt `<projekte-ordner>`.
+- **Nachtrag (spätere Ergänzung):** Die lokalen Arbeitskopien liegen auf einem eigenen Projekte-Laufwerk; der Client hat einen VPN-Client installiert, über den die Web-App zusätzlich erreichbar ist. Das lokale Sync-Skript nutzt dieses Laufwerk. Konkrete Geräte-/Netzangaben stehen nur in lokaler Doku.
 
 ## 2026-12-29 – Freigabe Darkmode
 
@@ -422,3 +421,68 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   Zugangsdaten/OAuth-Client-Werte trägt Betreiber in die lokale `.env.local` bzw.
   Server-Env ein (nie ins Repo). 2FA/Prod-Härtung folgen vor Go-Live in
   Block 20/21.
+
+## 2027-01-01 – Block 20 vor echten Konten: 2FA-Pflicht und Sicherheits-Härtung
+
+- **Entscheidung:** Vor dem Verbinden echter Konten wird Block 20 (2FA-Pflicht
+  mit TOTP + Backup-Codes + CLI-Reset, Security-Header/CSP/HSTS,
+  Prod-Defaults) umgesetzt. Der Dev-Schnellzugang wird über
+  `DEV_QUICK_LOGIN_ENABLED` standardmäßig deaktiviert (`0`, nur `dev`/`test`),
+  führt neue Konten in den Pflicht-Setup und lehnt Konten mit aktivierter 2FA
+  ab. Pakete: `scheb/2fa-bundle`, `scheb/2fa-totp`, `scheb/2fa-backup-code`,
+  `bacon/bacon-qr-code` (ADR 0011).
+- **Kontext/Grund:** Die Sicherheitsprüfung vor dem Kontotest zeigte, dass der
+  Server in `APP_ENV=dev` lief, `/dev/quick-login` einen direkten Admin-Zugang
+  ohne zweiten Faktor bot, 2FA/CSP/HSTS/Secure-Cookies/Prod-Defaults fehlten.
+  Mit echten Postfach-Zugangsdaten wäre das Risiko zu hoch; die
+  Sicherheitsanforderungen der Projektregeln verlangen 2FA vor Go-Live.
+- **Alternativen:** Zuerst echte Konten im Dev-Betrieb verbinden (verworfen:
+  Dev-Schnellzugang/fehlende 2FA und Header wären zu riskant); sofort
+  öffentliches GitHub-Repo anlegen (zurückgestellt: Bereinigung privater
+  Angaben/History noch offen); 2FA optional lassen (verworfen: Pflicht laut
+  Plan/Regeln).
+- **Konsequenzen:** Beim nächsten Login ist die 2FA-Einrichtung Pflicht
+  (Authenticator-App + Backup-Codes); für das bestehende Dev-Konto muss vorher
+  ein Passwort gesetzt werden (`app:user:reset-password`). Verlorene Geräte
+  werden per `app:user:2fa:reset <email>` und Backup-Codes behandelt.
+  Produktionswerte für `TRUSTED_HOSTS`/`TRUSTED_PROXIES` und HTTPS/Deployment
+  folgen in Block 21; die Repo-Veröffentlichung wartet auf eine Entscheidung
+  zur Bereinigung.
+
+## 2027-01-01 – Freigabe Block 20
+
+- **Entscheidung:** Block 20 (2FA-Pflicht mit TOTP + Backup-Codes + Setup-Gate
+  + CLI-Reset, CSP/Security-Header, Prod-Defaults, Dev-Schnellzugang standardmäßig
+  aus) wurde vom Betreiber freigegeben und in `main` übernommen.
+- **Kontext/Grund:** Frischer Read-only-Review-Agent nach Befundbehebungen ohne
+  verbleibende Findings (u. a. zustandsbasiertes Setup-Gate,
+  Session-Invalidierung nach CLI-Reset, Legacy-Session-Kompatibilität, kein
+  TOTP-Klartext/Backup-Codes in Session, Code-Reuse beim Setup, eingeschränkte
+  Setup-Routen). Tests auf dem Server grün (530 Tests, 4643 Prüfungen);
+  `composer audit` sauber; Prod-Cache-Warmup grün.
+- **Alternativen:** keine (Freigabeentscheidung).
+- **Konsequenzen:** Block 20 ist in `main`; Block 21 (Deployment/Backups/CI)
+  folgt. Für echte Konten muss beim ersten Login zuerst die 2FA eingerichtet
+  werden.
+
+## 2027-01-01 – Öffentliches Repository nach Bereinigung
+
+- **Entscheidung:** Das GitHub-Repo `Errenge/MailHub` wird öffentlich gestellt.
+  Vorher werden persönliche Daten und private Infrastrukturangaben (Name,
+  private IP-Adressen, VPN-/Serverdetails, lokale Pfade, SSH-/Sync-Hinweise,
+  persönliche Test-E-Mail) aus den Dateien und der gesamten Git-Historie
+  entfernt. Künftig dürfen solche Daten nicht mehr in Code, Tests, Doku,
+  Commit-Messages oder Historie gelangen (Regel in `AGENTS.md`/`docs/02`).
+- **Kontext/Grund:** Ausdrücklicher Wunsch des Betreibers; die bisherige Doku
+  enthielt konkrete lokale/Server-Betriebsdetails, die nicht für die
+  Öffentlichkeit bestimmt sind. Die älteren Einträge in diesem Decision Log
+  wurden zur Bereinigung anonymisiert, der Inhalt der Entscheidungen bleibt
+  erhalten.
+- **Alternativen:** Repo privat lassen (verworfen: Wunsch nach öffentlichem
+  Repo); unbereinigt veröffentlichen (verworfen: Privatsphäre/Infrastruktur);
+  komplett neue Einzel-Commit-Historie (verworfen: gewachsene Historie soll
+  erhalten bleiben, daher bereinigte Historie).
+- **Konsequenzen:** Repo öffentlich mit bereinigter History und aktiver CI;
+  echte Betriebsdetails (Server, VPN, Pfade, Zugänge) stehen nur in lokaler,
+  nicht versionierter Doku. Neue Commits folgen dem PR-/CI-Workflow ab
+  Block 21.

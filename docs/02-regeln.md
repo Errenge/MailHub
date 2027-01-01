@@ -1,8 +1,14 @@
 # 02 – Verbindliche Regeln
 
 Diese Regeln gelten **immer** – für menschliche und KI-Beiträge gleichermaßen.
-Änderungen nur nach ausdrücklicher Absprache mit Betreiber. Übernommen und angepasst
-aus früheren Projektregeln.
+Änderungen nur nach ausdrücklicher Absprache mit dem Betreiber. Orientiert an
+bewährten Projektregeln.
+
+**Öffentliches Repository:** Keine persönlichen Daten, privaten IP-Adressen/
+Hostnamen, Serverpfade, SSH-Keys, Zugangsdaten oder lokalen Sync-/Server-Skripte
+in Code, Tests, Doku, Commit-Messages oder Historie. Beispiele nur mit
+generischen Werten (`example.com`, `192.0.2.x`, `<server>`, `user@gmx.de`);
+echte Betriebsdetails bleiben in lokaler, nicht versionierter Doku.
 
 ## A. Arbeitsweise
 
@@ -11,7 +17,7 @@ aus früheren Projektregeln.
    neuen Features, Unklarheiten, Risiken oder Abweichungen vom Plan vorher kurz
    Konzept (Ziel, Ansatz, betroffene Teile, Risiken) vorlegen und nachfragen. Jeder
    Block wird vollständig umgesetzt (inkl. Selbstprüfung und Review-Agent, Regel 2),
-   dann Betreiber zur Prüfung/Freigabe vorgelegt. Erst nach Freigabe: committen und in
+   dann dem Betreiber zur Prüfung/Freigabe vorgelegt. Erst nach Freigabe: committen und in
    `main` mergen (ab Block 21 Push/PR). Danach direkt den nächsten Block aus dem Plan
    erarbeiten, bis er fertig und reviewt ist – keine Zwischenfreigaben.
 2. **Review-Agent vor jeder Freigabe.** Jeder fertige Block wird von einem frischen,
