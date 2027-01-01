@@ -67,11 +67,15 @@ Recherchestand: 2027-01-01 (Quellen unten).
   `IS_AUTHENTICATED_2FA_IN_PROGRESS` freigegeben, damit der Logout-Listener
   auch während eines laufenden 2FA-Prozesses erreichbar ist (CSRF-geschützt);
   anonyme Aufrufe werden zum Login umgeleitet.
-- **Dev-Schnellzugang:** `DEV_QUICK_LOGIN_ENABLED` steuert den Button/Route
-  (Standard `0`; in `.env.test` `1`). Er ist weiterhin auf `dev`/`test`
-  begrenzt, verlangt CSRF, führt neue Konten in den Pflicht-Setup und lehnt
-  Konten mit aktivierter 2FA ab – ein Bypass der zweiten Faktors ist nicht
-  möglich. Für echte Konten bleibt das Flag aus.
+- **Dev-Schnellzugang:** `DEV_QUICK_LOGIN_ENABLED` steuert Button/Route
+  (Standard `0`; in `.env.test` `1`). Er ist auf `dev`/`test` begrenzt und
+  verlangt CSRF. Für eine netzseitig beschränkte Dev-Instanz (nur
+  Tailnet/SSH-Tunnel, kein LAN/Internet) kann das Flag gesetzt werden: Die
+  Schnellzugangs-Sitzung erhält eine Token-Markierung, die das 2FA-Setup-Gate
+  nur für diese Sitzung überspringt; normaler Passwort-Login bleibt
+  2FA-pflichtig, und in `prod` sind Button/Route 404. Der Bypass wird nur
+  akzeptiert, solange `APP_ENV` `dev`/`test` und das Flag aktiv ist. Für
+  öffentliche/echte Konten bleibt das Flag aus.
 
 ### Security-Header, CSP und Prod-Defaults
 

@@ -14,6 +14,7 @@ final class DevAccount
 {
     public const string EMAIL = 'dev@mailhub.local';
     public const string NAME = 'Dev-Admin';
+    public const string QUICK_LOGIN_TOKEN_ATTRIBUTE = 'dev_quick_login';
 
     public static function isAllowedEnvironment(string $environment): bool
     {

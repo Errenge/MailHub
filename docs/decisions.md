@@ -486,3 +486,25 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   echte Betriebsdetails (Server, VPN, Pfade, Zugänge) stehen nur in lokaler,
   nicht versionierter Doku. Neue Commits folgen dem PR-/CI-Workflow ab
   Block 21.
+
+## 2027-01-01 – Private Dev-Umgebung mit Dev-Schnellzugang
+
+- **Entscheidung:** Die Dev-Umgebung von MailHub ist netzseitig beschränkt:
+  Der Web-Port wird auf dem Server nur noch an `127.0.0.1` (SSH-Tunnel) und die
+  Tailscale-IP gebunden, nicht mehr an die LAN-IP; Mailpit ist nur auf
+  `127.0.0.1` erreichbar. Kein Port-Forwarding, kein Tailscale Funnel. In
+  dieser privaten Dev-Umgebung wird `DEV_QUICK_LOGIN_ENABLED=1` gesetzt; die
+  Schnellzugangs-Sitzung überspringt das 2FA-Setup-Gate (Token-Markierung),
+  normaler Passwort-Login bleibt 2FA-pflichtig. In `prod` bleiben Button/Route
+  404 und 2FA Pflicht; die spätere Prod-Instanz wird separat mit HTTPS/
+  Reverse Proxy betrieben (Block 21).
+- **Kontext/Grund:** Der Betreiber möchte in der Entwicklungsumgebung weiter
+  per Button einloggen können, ohne dass die Dev-Instanz von außen oder für
+  jedes LAN-Gerät erreichbar ist. Docker-Ports umgehen UFW; deshalb muss die
+  Einschränkung über die Port-Bindings bzw. das Tailnet erfolgen.
+- **Alternativen:** Dev öffentlich/LAN-weit mit deaktiviertem Schnellzugang
+  (verworfen: unpraktisch für Entwicklung, LAN zu breit); Schnellzugang
+  ungeschützt in Prod (verworfen: 2FA-Pflicht).
+- **Konsequenzen:** Dev ist nur über Tailnet oder SSH-Key-Tunnel erreichbar;
+  wer dort Zugriff hat, kann den Dev-Admin per Button übernehmen (gewollt für
+  diese Instanz, keine echten Prod-Daten). Prod folgt getrennt in Block 21.

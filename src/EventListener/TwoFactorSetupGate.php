@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
+use App\Dev\DevAccount;
 use App\Entity\User;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -33,6 +35,10 @@ final readonly class TwoFactorSetupGate implements EventSubscriberInterface
     public function __construct(
         private TokenStorageInterface $tokenStorage,
         private RouterInterface $router,
+        #[Autowire('%kernel.environment%')]
+        private string $environment = 'prod',
+        #[Autowire('%env(bool:DEV_QUICK_LOGIN_ENABLED)%')]
+        private bool $quickLoginEnabled = false,
     ) {
     }
 
@@ -55,7 +61,18 @@ final readonly class TwoFactorSetupGate implements EventSubscriberInterface
             return;
         }
 
-        $user = $this->tokenStorage->getToken()?->getUser();
+        $token = $this->tokenStorage->getToken();
+
+        if (
+            null !== $token
+            && $token->hasAttribute(DevAccount::QUICK_LOGIN_TOKEN_ATTRIBUTE)
+            && true === $token->getAttribute(DevAccount::QUICK_LOGIN_TOKEN_ATTRIBUTE)
+            && DevAccount::isQuickLoginEnabled($this->environment, $this->quickLoginEnabled)
+        ) {
+            return;
+        }
+
+        $user = $token?->getUser();
 
         if (!$user instanceof User || $user->isTwoFactorEnabled()) {
             return;

@@ -17,6 +17,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class DevQuickLoginControllerTest extends WebTestCase
@@ -32,11 +33,14 @@ final class DevQuickLoginControllerTest extends WebTestCase
 
         $client->submitForm('Als Dev-Admin anmelden');
 
-        self::assertResponseRedirects('/2fa/setup');
+        self::assertResponseRedirects('/');
         $crawler = $client->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Zwei-Faktor-Authentifizierung einrichten');
+        self::assertSelectorTextContains('h1', 'Posteingang');
         self::assertStringContainsString('Du bist als Dev-Admin angemeldet.', (string) $crawler->filter('[role="status"]')->text());
+
+        $client->request('GET', '/accounts');
+        self::assertResponseIsSuccessful();
 
         $userRepository = self::getContainer()->get(UserRepository::class);
         $users = $userRepository->findAll();
@@ -78,7 +82,7 @@ final class DevQuickLoginControllerTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(UserRepository::class)->findAll());
     }
 
-    public function testQuickLoginDoesNotBypassTwoFactorAuthentication(): void
+    public function testQuickLoginLogsInDevAccountEvenWhenTwoFactorIsEnabled(): void
     {
         $client = $this->createClientAndCleanDatabase();
         $container = self::getContainer();
@@ -101,11 +105,10 @@ final class DevQuickLoginControllerTest extends WebTestCase
         self::assertIsString($token);
 
         $client->request('POST', '/dev/quick-login', ['_token' => $token]);
-        self::assertResponseStatusCodeSame(403);
-
-        $client->request('GET', '/');
-        self::assertResponseRedirects();
-        self::assertStringContainsString('/login', (string) $client->getResponse()->headers->get('Location'));
+        self::assertResponseRedirects('/');
+        $client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Posteingang');
     }
 
     public function testQuickLoginIsHiddenInProdEnvironment(): void
@@ -129,6 +132,7 @@ final class DevQuickLoginControllerTest extends WebTestCase
             $container->get(EntityManagerInterface::class),
             $container->get(UserPasswordHasherInterface::class),
             $container->get(TranslatorInterface::class),
+            $container->get(TokenStorageInterface::class),
             'dev',
             false,
         );
@@ -147,6 +151,7 @@ final class DevQuickLoginControllerTest extends WebTestCase
             $container->get(EntityManagerInterface::class),
             $container->get(UserPasswordHasherInterface::class),
             $container->get(TranslatorInterface::class),
+            $container->get(TokenStorageInterface::class),
             'prod',
         );
 
@@ -164,7 +169,7 @@ final class DevQuickLoginControllerTest extends WebTestCase
 
     private function logoutToken(KernelBrowser $client): string
     {
-        $crawler = $client->request('GET', '/2fa/setup');
+        $crawler = $client->request('GET', '/');
         $token = $crawler->filter('form[action="/logout"] input[name="_csrf_token"]')->attr('value');
         self::assertIsString($token);
 

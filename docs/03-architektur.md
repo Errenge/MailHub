@@ -336,8 +336,11 @@ Setup-Rate-Limit, Login-Throttling für 2FA, TOTP-Leeway 5 s, 60-s-Code-Reuse-
 Cache (`cache.two_factor_code_reuse`, auch für den Setup-Bestätigungscode),
 5-Minuten-Zeitlimit; Recovery per
 `app:user:2fa:reset <email>` (ohne Secret-Ausgabe). Der Dev-Schnellzugang ist
-standardmäßig aus (`DEV_QUICK_LOGIN_ENABLED=0`, in Tests `1`) und lehnt Konten
-mit 2FA ab. `SecurityHeadersListener` setzt CSP mit Per-Request-Nonce (Inline-
+standardmäßig aus (`DEV_QUICK_LOGIN_ENABLED=0`, in Tests `1`); in einer
+netzseitig beschränkten Dev-Instanz (nur Tailnet/SSH-Tunnel) kann er aktiviert
+werden und markiert die Schnellzugangs-Sitzung am Token, sodass nur diese das
+Setup-Gate überspringt – normaler Login bleibt 2FA-pflichtig.
+`SecurityHeadersListener` setzt CSP mit Per-Request-Nonce (Inline-
 Theme-Script und Importmap), `X-Content-Type-Options`, `X-Frame-Options`,
 `Referrer-Policy`, `Permissions-Policy`, COOP/CORP; in `prod` zusätzlich
 HTTP→HTTPS-Redirect (308) und HSTS nur über HTTPS. `when@prod` aktiviert

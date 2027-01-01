@@ -8,6 +8,7 @@ use App\Dev\DevAccount;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -29,6 +31,7 @@ final class DevQuickLoginController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly TranslatorInterface $translator,
+        private readonly TokenStorageInterface $tokenStorage,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
         #[Autowire('%env(bool:DEV_QUICK_LOGIN_ENABLED)%')]
@@ -49,10 +52,6 @@ final class DevQuickLoginController extends AbstractController
 
         $user = $this->users->findOneByEmail(DevAccount::EMAIL);
 
-        if (null !== $user && $user->isTwoFactorEnabled()) {
-            throw new AccessDeniedHttpException('Quick login does not bypass two-factor authentication.');
-        }
-
         if (null === $user) {
             $user = new User(DevAccount::EMAIL);
             $user->setPasswordHash($this->passwordHasher->hashPassword($user, bin2hex(random_bytes(32))));
@@ -61,11 +60,21 @@ final class DevQuickLoginController extends AbstractController
         }
 
         $this->security->login($user, 'form_login', 'main');
-        $this->addFlash('success', $this->translator->trans('dev.quick_login.success'));
+        $token = $this->tokenStorage->getToken();
 
-        if (!$user->isTwoFactorEnabled()) {
-            return $this->redirectToRoute('app_two_factor_setup');
+        if (null === $token) {
+            throw new \LogicException('Dev quick login did not create a security token.');
         }
+
+        if ($token instanceof TwoFactorTokenInterface) {
+            $token = $token->getAuthenticatedToken();
+            $this->tokenStorage->setToken($token);
+        }
+
+        // Only this explicitly flagged dev/test session may bypass the 2FA
+        // setup gate; normal password logins still require 2FA setup.
+        $token->setAttribute(DevAccount::QUICK_LOGIN_TOKEN_ATTRIBUTE, true);
+        $this->addFlash('success', $this->translator->trans('dev.quick_login.success'));
 
         return $this->redirectToRoute('app_home');
     }
