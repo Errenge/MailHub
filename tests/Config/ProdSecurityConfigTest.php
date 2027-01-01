@@ -24,6 +24,7 @@ final class ProdSecurityConfigTest extends TestCase
         }
 
         $baseSession = $base['session'];
+        self::assertSame('mailhub_dev_session', $baseSession['name'] ?? null);
         self::assertSame('auto', $baseSession['cookie_secure'] ?? null);
         self::assertTrue($baseSession['cookie_httponly'] ?? null);
         self::assertSame('lax', $baseSession['cookie_samesite'] ?? null);
@@ -41,6 +42,7 @@ final class ProdSecurityConfigTest extends TestCase
         }
 
         $prodSession = $prod['session'];
+        self::assertSame('mailhub_prod_session', $prodSession['name'] ?? null);
         self::assertTrue($prodSession['cookie_secure'] ?? null);
         self::assertSame('session.handler.native_file', $prodSession['handler_id'] ?? null);
         self::assertSame('%kernel.share_dir%/sessions', $prodSession['save_path'] ?? null);

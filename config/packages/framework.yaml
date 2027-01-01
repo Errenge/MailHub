@@ -4,6 +4,9 @@ framework:
 
     # Note that the session will be started ONLY if you read or write from it.
     session:
+        # Distinct cookie names keep dev and prod sessions separate when both
+        # are served on the same Tailscale hostname (cookies ignore ports).
+        name: mailhub_dev_session
         cookie_secure: auto
         cookie_httponly: true
         cookie_samesite: lax
@@ -20,6 +23,7 @@ when@test:
 when@prod:
     framework:
         session:
+            name: mailhub_prod_session
             cookie_secure: true
             handler_id: session.handler.native_file
             save_path: '%kernel.share_dir%/sessions'

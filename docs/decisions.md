@@ -508,3 +508,25 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Konsequenzen:** Dev ist nur über Tailnet oder SSH-Key-Tunnel erreichbar;
   wer dort Zugriff hat, kann den Dev-Admin per Button übernehmen (gewollt für
   diese Instanz, keine echten Prod-Daten). Prod folgt getrennt in Block 21.
+
+## 2027-01-01 – Kurze Tailscale-URLs und getrennte Session-Cookies
+
+- **Entscheidung:** Die Umgebungen werden über den kurzen Tailscale-Hostnamen
+  (Gerätename, z. B. `http://<server>:8081/login` für Dev und
+  `http://<server>:8082/login` für Prod) und unterschiedliche Ports getrennt.
+  Dev/Test nutzen den Session-Cookie-Namen `mailhub_dev_session`, Prod
+  `mailhub_prod_session`, damit Cookies sich trotz gleichem Hostnamen nicht
+  überschreiben (Cookies sind nicht an Ports gebunden). Für HTTPS mit kurzem
+  Hostnamen wäre eine lokale CA/Installation oder eine eigene Domain nötig;
+  ohne Zusatzinstallation bleiben kurze Tailscale-URLs HTTP innerhalb des
+  Tailnets (WireGuard-verschlüsselt). OAuth-Provider mit HTTPS-Pflicht nutzen
+  bei Bedarf den vollständigen `*.ts.net`-Namen oder später eine Domain.
+- **Kontext/Grund:** Wunsch nach kurzen, merkbaren URLs ohne zusätzliche
+  Zertifikate/Downloads; Tailscale liefert MagicDNS-Kurznamen pro Gerät, aber
+  HTTPS-Zertifikate nur für `*.ts.net`.
+- **Alternativen:** Eigene Domain mit öffentlichem HTTPS (später möglich);
+  interne CA mit Root-Zertifikat auf allen Geräten (verworfen: Zusatzaufwand);
+  lange `*.ts.net`-URLs (weniger merklich).
+- **Konsequenzen:** Getrennte Cookies sind vorbereitet; der Gerätename des
+  Servers ist pro Gerät (nicht pro Projekt) und sollte neutral gewählt werden
+  (z. B. `server`), wenn mehrere Projekte auf demselben Server laufen.
