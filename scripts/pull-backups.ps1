@@ -32,7 +32,8 @@ if ($files.Count -eq 0) {
 
 foreach ($file in $files) {
     $name = Split-Path -Leaf $file
-    & scp @sshArgs "${Server}:${file}" (Join-Path $LocalBackupDir $name)
+    $remotePath = "$RemoteProjectDir/var/backups/$name"
+    & scp @sshArgs "${Server}:${remotePath}" (Join-Path $LocalBackupDir $name)
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to copy $file from $Server (scp exit code $LASTEXITCODE)."
     }

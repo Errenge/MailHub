@@ -157,6 +157,13 @@ als Default; bei Widerspruch gelten diese projektspezifischen Regeln.
   persistente Sessions, `TRUSTED_HOSTS`/`TRUSTED_PROXIES`, HTTPS-Redirect/HSTS
   nur in `prod`), Dev-Schnellzugang standardmäßig aus und ohne 2FA-Bypass
   (ADR 0011); freigegeben und in `main`.
+- **Block 21 (2027-01-01):** Tailnet-only Prod-Stack (`docker-compose.prod.yml`,
+  Port `8082`, getrennte DB/Volumes, `APP_ENV=prod`, kein Schnellzugang),
+  verschlüsselte Backups (PostgreSQL + Anhänge) mit getrenntem Backup-Schlüssel,
+  täglichem Cron auf dem Server und Abholung/Prüfung auf dem Haupt-PC,
+  `docs/06-betrieb.md` (Deploy-/Rollback-Runbook, Restore, Security-Checkliste);
+  Backup/Restore in temporäre Test-DB geprüft, Live-Prod auf Tailnet-Port
+  `8082` erreichbar; freigegeben und in `main`.
 - Gesamtplan: 23 Blöcke über 7 Meilensteine (`docs/04-umsetzungsplan.md`).
 - GitHub-Repo `Errenge/MailHub` ist öffentlich; Änderungen ab Block 21 über
   Push/PR und grüner CI (ADR 0005).

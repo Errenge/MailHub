@@ -98,6 +98,9 @@ Tailnet-Kurznamen.
    (Alternativ mit exportiertem `COMPOSE_FILE=...` ohne die beiden `-f`-Flags;
    der Host-Header ist nötig, sofern `127.0.0.1` nicht in `TRUSTED_HOSTS`
    steht – die Vorlage enthält es bereits.)
+   Prod-Admin einmalig anlegen:
+   `docker compose … exec php php bin/console app:user:create` (ohne `-T`,
+   verdeckte Passworteingabe; danach Login + 2FA-Einrichtung).
 4. Worker/Scheduler prüfen (gleiche Compose-Dateien bzw. exportiertes `COMPOSE_FILE`):
    `docker compose -f docker-compose.prod.yml -f docker-compose.override.yml ps` (alle `Up`).
 5. Bei Fehlern: Code auf vorherigen Stand zurücksetzen, ggf. DB aus dem
@@ -135,7 +138,7 @@ Tailnet-Kurznamen.
 - **Zusätzlich auf den Haupt-PC** (getrennt vom Server, verschlüsselt):
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pull-backups.ps1 `
-    -Server <tailscale-host-or-ip> -RemoteProjectDir <prod-dir> `
+    -Server <user>@<tailscale-host-or-ip> -RemoteProjectDir <prod-dir> `
     -LocalBackupDir D:\Backups\MailHub -SshKey C:\Users\<user>\.ssh\<key>
   ```
   Als Windows-Aufgabenplanung täglich/wöchentlich nach dem Server-Backup

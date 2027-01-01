@@ -557,3 +557,22 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
   `docs/06-betrieb.md` liegen vor; Backup und Restore in eine temporäre
   Test-DB wurden auf dem Server erfolgreich geprüft. Live-Prod, automatischer
   Backup-Timer und Handy-Test folgen als nächste Schritte.
+
+## 2027-01-01 – Block 21 live: Tailnet-Prod und Backups aktiv
+
+- **Entscheidung:** Block 21 wurde freigegeben und umgesetzt: separate
+  Prod-Instanz im Tailnet auf Port `8082` (getrennte DB/Volumes, `APP_ENV=prod`,
+  kein Schnellzugang, HTTP über WireGuard gemäß dokumentierter Ausnahme),
+  verschlüsselte Backups mit täglichem Server-Cron und täglicher Abholung +
+  Prüfsummenprüfung auf dem Haupt-PC. Backup/Restore in temporäre Test-DB
+  erfolgreich geprüft.
+- **Kontext/Grund:** Der Betreiber hat Block 21 genehmigt und wollte Prod
+  parallel zum GMX-Test fertigstellen; keine öffentliche Freigabe, keine
+  zusätzlichen Zertifikate/Downloads.
+- **Alternativen:** Prod später (verworfen: jetzt freigegeben und umgesetzt);
+  Backups nur auf dem Server (verworfen: zusätzliche Kopie auf Haupt-PC
+  gewünscht).
+- **Konsequenzen:** Prod-Login und Dev stehen getrennt bereit (getrennte
+  Cookie-Namen/DB); in Prod muss einmalig ein Admin-Konto + 2FA eingerichtet
+  werden; GMX-Konto wird im Dev-UI verbunden und geprüft; Handy-/Block-22-Test
+  folgt.

@@ -169,8 +169,8 @@ Alternativ per Kommandozeile im Container:
 - Block 18 abgeschlossen: OAuth2-UI (Anmeldeart, Verbinden/Reconnect/Trennen, Callback mit State/CSRF/Rate-Limit) und XOAUTH2 für IMAP/SMTP.
 - Block 19 abgeschlossen: Provider-Presets (GMX, Gmail, Outlook, eigene Domain), App-Passwort-/Anmeldehinweise, Einrichtungshilfe (`docs/05-provider-einrichtung.md`), klare Fehlermeldungen und ADR 0010.
 - Block 20 umgesetzt (zur Prüfung): 2FA-Pflicht (TOTP, lokaler QR-Code, Backup-Codes, Setup-Gate, CLI-Reset `app:user:2fa:reset`), CSP/Nonce + Security-Header, Prod-Härtung (`Secure`-Cookies, persistente Sessions, `TRUSTED_HOSTS`/`TRUSTED_PROXIES`, HTTPS-Redirect/HSTS nur in `prod`), Dev-Schnellzugang standardmäßig aus und ohne 2FA-Bypass (ADR 0011).
-- Block 21 in Vorbereitung: Tailnet-only Prod-Stack (`docker-compose.prod.yml`, `deploy/prod.env.example`), verschlüsselte Backup-/Restore-Skripte inkl. Kopie auf den Haupt-PC (`scripts/backup.sh`, `scripts/restore.sh`, `scripts/pull-backups.ps1`) und Betriebs-/Security-Runbook (`docs/06-betrieb.md`). Live-Prod auf Port `8082` folgt später.
-- Nächster Schritt: 2FA für das Admin-Konto einrichten (siehe `docs/05-provider-einrichtung.md`), echte Konten (zuerst GMX) auf dem Server verbinden/testen, danach Live-Prod/Backup-Automatisierung/Handy-Test abschließen.
+- Block 21 abgeschlossen: Tailnet-only Prod-Stack auf Port `8082` (`docker-compose.prod.yml`, `deploy/prod.env.example`), verschlüsselte Backups (PostgreSQL + Anhänge, separater Schlüssel) mit täglichem Server-Cron und Abholung/Prüfung auf dem Haupt-PC (`scripts/backup.sh`, `scripts/restore.sh`, `scripts/pull-backups.ps1`), Deploy-/Rollback-/Restore-Runbook und Security-Checkliste (`docs/06-betrieb.md`); Backup/Restore in temporäre Test-DB geprüft.
+- Nächster Schritt: echtes GMX-Konto im UI verbinden und Verbindung/Sync testen; danach Gmail/Outlook (OAuth) sowie Handy-Test/Feinschliff (Block 22).
 
 ## Anmeldung
 
