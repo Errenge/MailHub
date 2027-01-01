@@ -93,6 +93,21 @@ final class SecurityHeadersListenerTest extends TestCase
         self::assertNull($event->getResponse());
     }
 
+    public function testProdCanDisableHttpsRedirectForTailnetOnlyHttp(): void
+    {
+        $request = Request::create('http://example.com/messages/1');
+        $provider = $this->createNonceProvider($request);
+        $listener = new SecurityHeadersListener($provider, 'prod', false);
+        $event = new RequestEvent($this->kernel(), $request, HttpKernelInterface::MAIN_REQUEST);
+
+        $listener->onKernelRequest($event);
+
+        self::assertNull($event->getResponse());
+        $response = new Response('ok');
+        $listener->onKernelResponse($this->responseEvent($request, $response));
+        self::assertNull($response->headers->get('Strict-Transport-Security'));
+    }
+
     public function testProdSendsHstsOnlyOverHttps(): void
     {
         $httpsRequest = Request::create('https://example.com/messages/1');

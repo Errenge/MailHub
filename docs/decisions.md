@@ -530,3 +530,30 @@ den früheren Eintrag. Architekturdetails stehen zusätzlich in `docs/adr/`.
 - **Konsequenzen:** Getrennte Cookies sind vorbereitet; der Gerätename des
   Servers ist pro Gerät (nicht pro Projekt) und sollte neutral gewählt werden
   (z. B. `server`), wenn mehrere Projekte auf demselben Server laufen.
+
+## 2027-01-01 – Block 21 vorbereitet: Tailnet-Prod und Backups auf Haupt-PC
+
+- **Entscheidung:** Die Prod-Instanz bleibt wie Dev ausschließlich im Tailnet
+  erreichbar (kein öffentliches Deployment); kurze URLs über den
+  Tailscale-Gerätenamen (`http://<server>:8081` Dev, `http://<server>:8082`
+  Prod). Prod wird als eigener Compose-Stack mit separatem Laufzeitverzeichnis,
+  eigener DB/Volumes und ohne Mailpit vorbereitet; die Live-Inbetriebnahme
+  folgt später. Für Tailnet-HTTP werden `APP_HTTPS_REDIRECT=0` und
+  `APP_COOKIE_SECURE=0` in der Prod-`.env.local` gesetzt (WireGuard schützt
+  den Transport; Abweichung von der HTTPS-Regel bewusst dokumentiert, bei
+  späterem HTTPS/Domain wieder `1/1`). Verschlüsselte Backups (PostgreSQL +
+  Anhänge, OpenSSL, separater Backup-Schlüssel) werden zusätzlich auf den
+  Haupt-PC kopiert.
+- **Kontext/Grund:** Wunsch des Betreibers, keine öffentliche Prod-Instanz zu
+  betreiben und Backups zusätzlich lokal auf dem Haupt-PC zu haben; Dev/Prod
+  über denselben Tailscale-Host mit unterschiedlichen Ports und getrennten
+  Cookies.
+- **Alternativen:** Öffentliche Prod-Instanz mit Domain/HTTPS (zurückgestellt);
+  Backups nur auf dem Server (verworfen: Serverausfall würde Backups
+  mitnehmen); HTTPS über `*.ts.net` oder interne CA (zurückgestellt, da lange
+  URL bzw. Zusatzinstallation).
+- **Konsequenzen:** `docker-compose.prod.yml`, `deploy/prod.env.example`,
+  `scripts/backup.sh`, `scripts/restore.sh`, `scripts/pull-backups.ps1` und
+  `docs/06-betrieb.md` liegen vor; Backup und Restore in eine temporäre
+  Test-DB wurden auf dem Server erfolgreich geprüft. Live-Prod, automatischer
+  Backup-Timer und Handy-Test folgen als nächste Schritte.

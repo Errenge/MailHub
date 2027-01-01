@@ -43,7 +43,7 @@ final class ProdSecurityConfigTest extends TestCase
 
         $prodSession = $prod['session'];
         self::assertSame('mailhub_prod_session', $prodSession['name'] ?? null);
-        self::assertTrue($prodSession['cookie_secure'] ?? null);
+        self::assertSame('%env(bool:APP_COOKIE_SECURE)%', $prodSession['cookie_secure'] ?? null);
         self::assertSame('session.handler.native_file', $prodSession['handler_id'] ?? null);
         self::assertSame('%kernel.share_dir%/sessions', $prodSession['save_path'] ?? null);
         self::assertSame('%env(TRUSTED_HOSTS)%', $prod['trusted_hosts'] ?? null);
@@ -59,5 +59,7 @@ final class ProdSecurityConfigTest extends TestCase
         self::assertMatchesRegularExpression('/^DEV_QUICK_LOGIN_ENABLED=1$/m', $envTest);
         self::assertStringContainsString("TRUSTED_HOSTS='^localhost$,^127\\.0\\.0\\.1$,^\\[::1\\]\$'", $env);
         self::assertMatchesRegularExpression('/^TRUSTED_PROXIES=$/m', $env);
+        self::assertMatchesRegularExpression('/^APP_HTTPS_REDIRECT=1$/m', $env);
+        self::assertMatchesRegularExpression('/^APP_COOKIE_SECURE=1$/m', $env);
     }
 }

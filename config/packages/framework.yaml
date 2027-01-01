@@ -24,7 +24,7 @@ when@prod:
     framework:
         session:
             name: mailhub_prod_session
-            cookie_secure: true
+            cookie_secure: '%env(bool:APP_COOKIE_SECURE)%'
             handler_id: session.handler.native_file
             save_path: '%kernel.share_dir%/sessions'
         trusted_hosts: '%env(TRUSTED_HOSTS)%'

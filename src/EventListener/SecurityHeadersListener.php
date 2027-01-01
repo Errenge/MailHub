@@ -20,6 +20,7 @@ final readonly class SecurityHeadersListener implements EventSubscriberInterface
     public function __construct(
         private CspNonceProvider $nonceProvider,
         private string $environment = 'prod',
+        private bool $httpsRedirectEnabled = true,
     ) {
     }
 
@@ -36,7 +37,7 @@ final readonly class SecurityHeadersListener implements EventSubscriberInterface
 
     public function onKernelRequest(RequestEvent $event): void
     {
-        if (!$event->isMainRequest() || 'prod' !== $this->environment) {
+        if (!$event->isMainRequest() || 'prod' !== $this->environment || !$this->httpsRedirectEnabled) {
             return;
         }
 

@@ -30,6 +30,7 @@ services:
     App\EventListener\SecurityHeadersListener:
         arguments:
             $environment: '%kernel.environment%'
+            $httpsRedirectEnabled: '%env(bool:APP_HTTPS_REDIRECT)%'
 
     App\Twig\CspExtension:
         tags:

@@ -96,12 +96,18 @@ Recherchestand: 2027-01-01 (Quellen unten).
   HSTS (`max-age=31536000; includeSubDomains`) wird nur über HTTPS gesetzt.
   In `dev`/`test` gibt es weder Redirect noch HSTS, damit lokale HTTP-Tests
   weiter funktionieren.
-- **Prod-Konfiguration (`when@prod`):** Session-Cookies explizit `Secure`
-  (zusätzlich `HttpOnly`, `SameSite=Lax`), Datei-Sessions persistent unter
-  `%kernel.share_dir%/sessions` (überlebt Container-/Cache-Neustarts),
-  `trusted_hosts` und `trusted_proxies` aus den Env-Variablen
-  `TRUSTED_HOSTS` (Standard: lokale Hosts als Fail-safe, für Produktion mit
-  der echten Domain überschreiben) und `TRUSTED_PROXIES` (leer = kein Proxy).
+- **Prod-Konfiguration (`when@prod`):** Session-Cookies standardmäßig `Secure`
+  (`APP_COOKIE_SECURE=1`; zusätzlich `HttpOnly`, `SameSite=Lax`),
+  Datei-Sessions persistent unter `%kernel.share_dir%/sessions` (überlebt
+  Container-/Cache-Neustarts), `trusted_hosts` und `trusted_proxies` aus den
+  Env-Variablen `TRUSTED_HOSTS` (Standard: lokale Hosts als Fail-safe, für
+  Produktion mit der echten Domain überschreiben) und `TRUSTED_PROXIES`
+  (leer = kein Proxy). HTTPS-Redirect und HSTS sind über
+  `APP_HTTPS_REDIRECT=1` standardmäßig aktiv. **Dokumentierte Ausnahme:** Für
+  eine ausschließlich im Tailnet (WireGuard) betriebene HTTP-Prod-Instanz mit
+  kurzer Hostname-URL können `APP_HTTPS_REDIRECT=0` und `APP_COOKIE_SECURE=0`
+  gesetzt werden; das ist in `docs/06-betrieb.md` festgehalten und sollte bei
+  späterem HTTPS/Reverse Proxy wieder auf `1/1` gestellt werden.
   Fehlerausgabe bleibt durch `APP_ENV=prod`/`APP_DEBUG=0` ohne Stacktraces
   (Symfony-Standard); Logs enthalten nur technische IDs/Codes, keine
   Secrets/Passwörter/Tokens/Codes.
